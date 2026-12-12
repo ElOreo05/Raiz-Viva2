@@ -1,4 +1,4 @@
-const OLLAMA_URL = 'https://dreamy-surreal-spleen.ngrok-free.dev/api/generate';
+const OLLAMA_URL = '/api/vivian';
 
 const REGLAS_VIVIAN = `Eres Vivian, la asistente editorial y lingüística de "Raíz Viva", dedicada exclusivamente a culturas, pueblos indígenas, lenguas originarias, gastronomía, textiles, festividades y territorios de México (como Gualupita en el Estado de México, Oaxaca, Yucatán, etc.).
 
@@ -57,10 +57,22 @@ async function enviarAVivian() {
     botonEnviar.disabled = true;
     historial.scrollTop = historial.scrollHeight;
 
+    const filaIa = document.createElement('div');
+    filaIa.className = 'mensaje-ia-con-avatar';
+    filaIa.style.marginBottom = '12px';
+
+    const avatarIa = document.createElement('img');
+    avatarIa.src = 'img/V1.png';
+    avatarIa.alt = 'Vivian';
+    avatarIa.className = 'vivian-avatar-mini';
+
     const preparandoMsg = document.createElement('p');
     preparandoMsg.className = 'mensaje-ia';
     preparandoMsg.textContent = 'Vivian está pensando...';
-    historial.appendChild(preparandoMsg);
+
+    filaIa.appendChild(avatarIa);
+    filaIa.appendChild(preparandoMsg);
+    historial.appendChild(filaIa);
     historial.scrollTop = historial.scrollHeight;
 
     try {
@@ -80,16 +92,17 @@ async function enviarAVivian() {
             })
         });
 
+        const data = await response.json().catch(() => ({}));
+
         if (!response.ok) {
-            throw new Error(`Error en la petición: ${response.statusText}`);
+            throw new Error(data.error || `Error ${response.status}: ${response.statusText}`);
         }
 
-        const data = await response.json();
-        preparandoMsg.textContent = data.response;
+        preparandoMsg.textContent = data.response || data.message?.content || 'Vivian no devolvió texto.';
 
     } catch (error) {
         console.error("Error:", error);
-        preparandoMsg.textContent = "❌ Error al conectar con Vivian. Revisa si ngrok o Ollama siguen activos en la Raspberry Pi.";
+        preparandoMsg.textContent = `❌ Error al conectar con Vivian (${error.message}). Revisa si ngrok o Ollama siguen activos en la Raspberry Pi.`;
     } finally {
         input.disabled = false;
         botonEnviar.disabled = false;
@@ -105,16 +118,17 @@ async function traducirLengua() {
     const inputTexto = document.getElementById('texto-traducir');
     const botonTraducir = document.getElementById('btn-traducir');
     const cajaResultado = document.getElementById('resultado-traduccion');
+    const textoResultado = document.getElementById('texto-resultado-traduccion') || cajaResultado;
     const texto = inputTexto.value.trim().slice(0, 180);
 
     if (!texto) {
-        cajaResultado.textContent = "Escribe una palabra o frase corta para traducir.";
+        textoResultado.textContent = "Escribe una palabra o frase corta para traducir.";
         return;
     }
 
     inputTexto.disabled = true;
     botonTraducir.disabled = true;
-    cajaResultado.textContent = `Traduciendo (${lengua})...`;
+    textoResultado.textContent = `Traduciendo (${lengua})...`;
 
     const promptTraduccion = direccion === 'es-ind'
         ? `Traduce del español al ${lengua} de México la siguiente frase: "${texto}". Indica la traducción, su pronunciación aproximada y si corresponde a alguna variante regional. Si no conoces la traducción exacta con certeza, dilo honestamente sin inventar palabras.`
@@ -137,16 +151,17 @@ async function traducirLengua() {
             })
         });
 
+        const data = await response.json().catch(() => ({}));
+
         if (!response.ok) {
-            throw new Error(`Error en la petición: ${response.statusText}`);
+            throw new Error(data.error || `Error ${response.status}: ${response.statusText}`);
         }
 
-        const data = await response.json();
-        cajaResultado.textContent = data.response;
+        textoResultado.textContent = data.response || data.message?.content || 'Sin respuesta del traductor.';
 
     } catch (error) {
         console.error("Error:", error);
-        cajaResultado.textContent = "❌ Error al conectar con el traductor en la Raspberry Pi.";
+        textoResultado.textContent = `❌ Error al conectar con el traductor (${error.message}).`;
     } finally {
         inputTexto.disabled = false;
         botonTraducir.disabled = false;
@@ -175,41 +190,65 @@ if (textoTraducirEl) {
     });
 }
 
-// ================= REPRODUCTOR POD (AUDIO LOCAL EN ../Can/) =================
+// ================= REPRODUCTOR POD (AUDIO LOCAL EN Can/) =================
 const PISTAS_CULTURALES = [
-    {
-        src: 'Can/Joji - Last of a Dying Breed (Visualizer) [85UJ8Rvfj9g].mp3',
-        titulo: 'LAST OF A DYING BREED',
-        artista: 'JOJI • RAÍZ VIVA'
-    },
-    {
-        src: 'Can/Motion Picture Soundtrack - Cigarettes After Sex [madTVO1Bons].mp3',
-        titulo: 'MOTION PICTURE SOUNDTRACK',
-        artista: 'CIGARETTES AFTER SEX'
-    },
-    {
-        src: 'Can/Stop Waiting - Cigarettes After Sex [8XjYw8Wuv6Q].mp3',
-        titulo: 'STOP WAITING',
-        artista: 'CIGARETTES AFTER SEX'
-    }
+  {
+    src: 'Can/Joji - Last of a Dying Breed (Visualizer) [85UJ8Rvfj9g].mp3',
+    titulo: 'LAST OF A DYING BREED',
+    artista: 'JOJI • RAÍZ VIVA'
+  },
+  {
+    src: 'Can/Motion Picture Soundtrack - Cigarettes After Sex [madTVO1Bons].mp3',
+    titulo: 'MOTION PICTURE SOUNDTRACK',
+    artista: 'CIGARETTES AFTER SEX'
+  },
+  {
+    src: 'Can/Stop Waiting - Cigarettes After Sex [8XjYw8Wuv6Q].mp3',
+    titulo: 'STOP WAITING',
+    artista: 'CIGARETTES AFTER SEX'
+  }
 ];
 
 const audioPod = new Audio();
+audioPod.volume = 0.85;
 let indicePista = 0;
+let modoAleatorio = false;
 
 function actualizarEstadoUI(textoEstado, reproduciendo) {
     const pod = document.querySelector('.raiz-pod');
     const estadoTxt = document.getElementById('pod-estado');
+    const btnPlay = document.getElementById('btn-play-pause');
     if (pod) pod.classList.toggle('is-playing', Boolean(reproduciendo));
     if (estadoTxt) estadoTxt.textContent = textoEstado;
+    if (btnPlay) btnPlay.textContent = reproduciendo ? '⏸' : '▶';
+}
+
+function renderizarPlaylist() {
+    const lista = document.getElementById('lista-pistas-ui');
+    if (!lista) return;
+    lista.innerHTML = '';
+
+    PISTAS_CULTURALES.forEach((pista, idx) => {
+        const li = document.createElement('li');
+        if (idx === indicePista) li.classList.add('pista-activa');
+        li.innerHTML = `<span>${String(idx + 1).padStart(2, '0')}. ${pista.titulo}</span><span>${idx === indicePista ? '▶' : ''}</span>`;
+        li.onclick = () => cargarPista(idx, true);
+        lista.appendChild(li);
+    });
 }
 
 function pintarInfoPista() {
     const pista = PISTAS_CULTURALES[indicePista];
     const elTitulo = document.getElementById('winamp-cancion');
     const elArtista = document.querySelector('.lcd-artist');
+    const elNum = document.getElementById('pod-track-num');
+
     if (elTitulo && pista) elTitulo.textContent = pista.titulo;
     if (elArtista && pista) elArtista.textContent = pista.artista;
+    if (elNum) {
+        elNum.textContent = `${String(indicePista + 1).padStart(2, '0')} / ${String(PISTAS_CULTURALES.length).padStart(2, '0')}`;
+    }
+    renderizarPlaylist();
 }
 
 function cargarPista(nuevoIndice, autoPlay = false) {
@@ -260,13 +299,52 @@ function controlarReproductor(accion) {
             actualizarProgresoUI(0, audioPod.duration || 0);
             actualizarEstadoUI('LISTO', false);
             break;
-        case 'next':
-            cargarPista(indicePista + 1, !audioPod.paused);
+        case 'next': {
+            const siguiente = modoAleatorio
+                ? Math.floor(Math.random() * PISTAS_CULTURALES.length)
+                : indicePista + 1;
+            cargarPista(siguiente, !audioPod.paused);
             break;
+        }
         case 'prev':
             cargarPista(indicePista - 1, !audioPod.paused);
             break;
     }
+}
+
+function togglePlaylist() {
+    const lista = document.getElementById('pod-playlist');
+    if (lista) lista.classList.toggle('pod-oculto');
+}
+
+function toggleMinimizarPod() {
+    const pod = document.getElementById('raiz-pod');
+    if (pod) pod.classList.toggle('minimizado');
+}
+
+function toggleAleatorio() {
+    modoAleatorio = !modoAleatorio;
+    const btn = document.getElementById('btn-shuffle');
+    if (btn) btn.classList.toggle('activo-shuffle', modoAleatorio);
+}
+
+// Adelantar o retroceder haciendo clic en la barra LCD
+const barraClick = document.getElementById('lcd-track-line');
+if (barraClick) {
+    barraClick.addEventListener('click', (e) => {
+        if (!audioPod.duration || isNaN(audioPod.duration)) return;
+        const rect = barraClick.getBoundingClientRect();
+        const porcentaje = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
+        audioPod.currentTime = porcentaje * audioPod.duration;
+    });
+}
+
+// Control de volumen
+const sliderVolumen = document.getElementById('pod-volumen');
+if (sliderVolumen) {
+    sliderVolumen.addEventListener('input', (e) => {
+        audioPod.volume = parseFloat(e.target.value);
+    });
 }
 
 function formatoMMSS(segundos) {
@@ -299,7 +377,7 @@ audioPod.addEventListener('timeupdate', () => {
 });
 
 audioPod.addEventListener('play', () => {
-    actualizarEstadoUI('REPRODUCIENDO', true);
+    actualizarEstadoUI('SONANDO', true);
 });
 
 audioPod.addEventListener('pause', () => {
@@ -309,7 +387,7 @@ audioPod.addEventListener('pause', () => {
 });
 
 audioPod.addEventListener('ended', () => {
-    cargarPista(indicePista + 1, true);
+    controlarReproductor('next');
 });
 
 audioPod.addEventListener('error', () => {
@@ -318,17 +396,16 @@ audioPod.addEventListener('error', () => {
 
 pintarInfoPista();
 
-// ================= NUEVA FUNCIÓN: ARRASTRAR REPRODUCTOR POD POR LA PANTALLA =================
+// ================= ARRASTRAR REPRODUCTOR POD POR LA PANTALLA =================
 (function habilitarArrastrePod() {
     const pod = document.querySelector('.raiz-pod');
-    const manija = document.querySelector('.pod-header'); // Se arrastra desde la barra superior para no interferir con los botones
+    const manija = document.querySelector('.pod-header');
     if (!pod || !manija) return;
 
     let arrastrando = false;
     let offsetX = 0;
     let offsetY = 0;
 
-    // Inicia el arrastre y convierte bottom/right a left/top para moverlo en ambos ejes
     manija.addEventListener('pointerdown', (e) => {
         if (e.button !== 0 && e.pointerType === 'mouse') return;
 
@@ -344,7 +421,6 @@ pintarInfoPista();
         manija.setPointerCapture(e.pointerId);
     });
 
-    // Actualiza la posición limitándola dentro de los bordes visibles de la ventana
     manija.addEventListener('pointermove', (e) => {
         if (!arrastrando) return;
 
@@ -359,7 +435,6 @@ pintarInfoPista();
         pod.style.top = `${nuevaY}px`;
     });
 
-    // Finaliza el arrastre y libera la captura del puntero
     function detenerArrastre(e) {
         if (!arrastrando) return;
         arrastrando = false;
@@ -371,3 +446,724 @@ pintarInfoPista();
     manija.addEventListener('pointerup', detenerArrastre);
     manija.addEventListener('pointercancel', detenerArrastre);
 })();
+
+// ================= LÓGICA DE MODAL PARA TARJETAS =================
+const FICHAS_EDITORIALES = {
+    "Entre montañas y milpas": {
+        categoria: "01 // PUEBLOS INDÍGENAS",
+        etiqueta: "REGIÓN 01 • SIERRA Y VALLES",
+        detalle: "En las regiones montañosas de México conviven decenas de variantes lingüísticas como el zapoteco, mixteco, náhuatl y purépecha. La organización comunitaria se sostiene mediante asambleas, tequio y sistemas agrícolas adaptados a distintos pisos ecológicos.",
+        dato: "Dato clave: El sistema de cargos y el trabajo colectivo (tequio) mantienen la infraestructura, las fiestas y el cuidado del territorio."
+    },
+    "La memoria sigue hablando": {
+        categoria: "01 // PUEBLOS INDÍGENAS",
+        etiqueta: "REGIÓN 02 • PENÍNSULA DE YUCATÁN",
+        detalle: "El maaya t'aan (maya yucateco) es una de las lenguas originarias con mayor número de hablantes en México. Hoy vive tanto en la oralidad cotidiana como en la literatura contemporánea, la música, la radio comunitaria y medios digitales.",
+        dato: "Dato clave: Más de 770 mil personas hablan maya yucateco en Campeche, Yucatán y Quintana Roo."
+    },
+    "Caminos de la sierra": {
+        categoria: "01 // PUEBLOS INDÍGENAS",
+        etiqueta: "REGIÓN 03 • TERRITORIOS DE ALTURA",
+        detalle: "Habitar la sierra implica leer el clima, los manantiales y los ciclos del bosque. Los caminos comunales conectan pisos térmicos distintos permitiendo el intercambio de semillas, frutas de clima templado y productos de tierra caliente.",
+        dato: "Dato clave: La defensa de los bosques comunales convierte a muchas comunidades serranas en guardianas de la biodiversidad."
+    },
+    "La Milpa": {
+        categoria: "02 // GASTRONOMÍA",
+        etiqueta: "SISTEMA • AGROECOLOGÍA",
+        detalle: "La milpa no es un monocultivo, sino un policultivo inteligente: el maíz da soporte al frijol, el frijol fija nitrógeno en la tierra y la calabaza conserva la humedad del suelo con sus hojas anchas, acompañados de quelites y chiles.",
+        dato: "Dato clave: La palabra 'milpa' proviene del náhuatl 'milpan', que significa 'en lo sembrado'."
+    },
+    "La Nixtamalización": {
+        categoria: "02 // GASTRONOMÍA",
+        etiqueta: "PROCESO • QUÍMICA ANCESTRAL",
+        detalle: "Cocer el maíz con agua y cal (hidróxido de calcio) o ceniza ablanda el grano, libera la niacina (vitamina B3), multiplica el calcio biodisponible y permite formar una masa elástica para tortillas, tamales y atoles.",
+        dato: "Dato clave: Este proceso mesoamericano evitó enfermedades por deficiencia de niacina y sigue siendo base diaria de la alimentación."
+    },
+    "La Mesa Compartida": {
+        categoria: "02 // GASTRONOMÍA",
+        etiqueta: "COMUNIDAD • RECIPROCIDAD",
+        detalle: "En fiestas patronales, bodas o cosechas, cocinar en grandes cazuelas es una tarea colectiva. Preparar mole, barbacoa o tamales refuerza los lazos familiares y redistribuye alimentos entre toda la comunidad.",
+        dato: "Dato clave: En muchas comunidades, llevar comida a la mesa colectiva es una forma de corresponder a apoyos recibidos durante el año."
+    },
+    "Producción y Oficio": {
+        categoria: "04 // ECONOMÍA",
+        etiqueta: "LABOR • SABER HACER",
+        detalle: "Detrás de cada pieza textil, cerámica o de madera hay semanas o meses de trabajo: recolección de materias primas, hilado, teñido natural y armado en telar de cintura o pedal.",
+        dato: "Dato clave: El valor real de una pieza artesanal incluye el tiempo invertido y la transmisión generacional de la técnica."
+    },
+    "Mercados y Redes Locales": {
+        categoria: "04 // ECONOMÍA",
+        etiqueta: "INTERCAMBIO • TIANGUIS",
+        detalle: "Los tianguis regionales funcionan como nodos económicos y sociales donde productores directos intercambian alimentos, semillas, herramientas y textiles sin intermediarios.",
+        dato: "Dato clave: En varios mercados tradicionales aún se practica el trueque directo junto con el comercio monetario."
+    },
+    "Organización Colectiva": {
+        categoria: "04 // ECONOMÍA",
+        etiqueta: "COLECTIVO • AUTONOMÍA",
+        detalle: "Las cooperativas de artesanas, cafeticultores y productores forestales permiten fijar precios justos, acceder a materiales y decidir colectivamente cómo invertir los ingresos en la comunidad.",
+        dato: "Dato clave: Muchas cooperativas lideradas por mujeres han logrado comercializar directamente respetando su autoría."
+    },
+    "Memoria y Encuentro": {
+        categoria: "05 // FESTIVIDADES",
+        etiqueta: "TRADICIÓN • CICLO RITUAL",
+        detalle: "Las celebraciones como el Día de Muertos, Xantolo o Hanal Pixán articulan el calendario agrícola con el recuerdo familiar. Cada altar, flor y platillo responde a la historia propia de cada pueblo.",
+        dato: "Dato clave: No existe una sola forma de celebrar; cada región tiene nombres, altares y rituales distintos."
+    },
+    "Música y Danza": {
+        categoria: "05 // FESTIVIDADES",
+        etiqueta: "EXPRESIÓN • IDENTIDAD",
+        detalle: "Las bandas de viento, sones tradicionales y danzas ceremoniales acompañan la vida comunitaria. Participar como músico o danzante suele asumirse como un servicio honorífico hacia el pueblo.",
+        dato: "Dato clave: Los instrumentos, vestuarios y pasos conservan símbolos históricos y relatos territoriales."
+    }
+};
+
+function inicializarModalesTarjetas() {
+    const tarjetas = document.querySelectorAll('.folder-card:not(.news-horizontal-card)');
+
+    tarjetas.forEach((tarjeta) => {
+        tarjeta.addEventListener('click', () => {
+            const tituloEl = tarjeta.querySelector('h4');
+            const textoEl = tarjeta.querySelector('p');
+            const tabEl = tarjeta.querySelector('.folder-tab');
+
+            const titulo = tituloEl ? tituloEl.textContent.trim() : 'Ficha editorial';
+            const resumen = textoEl ? textoEl.textContent.trim() : '';
+            const tabTexto = tabEl ? tabEl.textContent.trim() : 'ARCHIVO';
+
+            const ficha = FICHAS_EDITORIALES[titulo];
+
+            document.getElementById('modal-titulo').textContent = titulo;
+            document.getElementById('modal-categoria').textContent = ficha ? ficha.categoria : `ARCHIVO // ${tabTexto}`;
+            document.getElementById('modal-etiqueta').textContent = ficha ? ficha.etiqueta : tabTexto;
+            document.getElementById('modal-texto-principal').textContent = ficha ? ficha.detalle : resumen;
+            document.getElementById('modal-dato-extra').textContent = ficha ? ficha.dato : resumen;
+
+            const btnVivian = document.getElementById('modal-btn-vivian');
+            if (btnVivian) {
+                btnVivian.onclick = () => {
+                    cerrarModal();
+                    const ventanaChat = document.getElementById('ventana-chat');
+                    const inputPrompt = document.getElementById('prompt-ia');
+                    if (ventanaChat && ventanaChat.classList.contains('ventana-chat-oculta')) {
+                        toggleChat();
+                    }
+                    if (inputPrompt) {
+                        inputPrompt.value = `Cuéntame más sobre "${titulo}" en las culturas indígenas de México.`;
+                        inputPrompt.focus();
+                    }
+                };
+            }
+
+            document.getElementById('modal-ficha').classList.remove('modal-oculto');
+        });
+    });
+}
+
+function cerrarModal() {
+    const modal = document.getElementById('modal-ficha');
+    if (modal) modal.classList.add('modal-oculto');
+}
+
+function cerrarModalFondo(event) {
+    if (event.target.id === 'modal-ficha') {
+        cerrarModal();
+    }
+}
+
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+        cerrarModal();
+        cerrarModalPorId('modal-registro-usuario');
+        cerrarModalPorId('modal-login-usuario');
+        cerrarModalPorId('modal-crear-contenido');
+    }
+});
+
+inicializarModalesTarjetas();
+
+// ================= FUNCIONES DE NOTICIAS (RAÍZ-CHII-KAWA) =================
+function alternarNoticia(boton) {
+    const tarjeta = boton.closest('.news-horizontal-card');
+    if (!tarjeta) return;
+    const abierta = tarjeta.classList.toggle('is-open');
+    boton.textContent = abierta ? 'OCULTAR' : 'LEER MÁS';
+}
+
+function filtrarNoticias(categoria, botonActivo) {
+    document.querySelectorAll('.filter-btn').forEach(btn => btn.classList.remove('active'));
+    if (botonActivo) botonActivo.classList.add('active');
+
+    document.querySelectorAll('.news-horizontal-card').forEach(tarjeta => {
+        if (categoria === 'todas' || tarjeta.dataset.categoria === categoria) {
+            tarjeta.classList.remove('oculto-filtro');
+        } else {
+            tarjeta.classList.add('oculto-filtro');
+        }
+    });
+}
+
+function consultarNotaAVivian(tema) {
+    const ventana = document.getElementById('ventana-chat');
+    const input = document.getElementById('prompt-ia');
+    if (ventana && ventana.classList.contains('ventana-chat-oculta') && typeof toggleChat === 'function') {
+        toggleChat();
+    }
+    if (input) {
+        input.value = `Cuéntame más contexto histórico y cultural sobre: ${tema}`;
+        input.focus();
+    }
+}
+
+// ================= IMAGEN (VISTA PREVIA + COMPRESIÓN) =================
+let imagenBase64Actual = '';
+
+function previsualizarImagen(event) {
+    const archivo = event.target.files?.[0];
+    const wrap = document.getElementById('preview-imagen-wrap');
+    const imgPreview = document.getElementById('preview-imagen-contenido');
+
+    if (!archivo) {
+        imagenBase64Actual = '';
+        if (wrap) wrap.style.display = 'none';
+        if (imgPreview) imgPreview.src = '';
+        return;
+    }
+
+    const lector = new FileReader();
+    lector.onload = function (e) {
+        const imgTemp = new Image();
+        imgTemp.onload = function () {
+            const canvas = document.createElement('canvas');
+            const maxAncho = 800;
+            const escala = imgTemp.width > maxAncho ? maxAncho / imgTemp.width : 1;
+            canvas.width = Math.round(imgTemp.width * escala);
+            canvas.height = Math.round(imgTemp.height * escala);
+
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(imgTemp, 0, 0, canvas.width, canvas.height);
+
+            imagenBase64Actual = canvas.toDataURL('image/jpeg', 0.8);
+            if (imgPreview) imgPreview.src = imagenBase64Actual;
+            if (wrap) wrap.style.display = 'block';
+        };
+        imgTemp.src = e.target.result;
+    };
+    lector.readAsDataURL(archivo);
+}
+
+function limpiarPreviewImagen() {
+    imagenBase64Actual = '';
+    const inputFile = document.getElementById('contenido-imagen');
+    const wrap = document.getElementById('preview-imagen-wrap');
+    const imgPreview = document.getElementById('preview-imagen-contenido');
+    if (inputFile) inputFile.value = '';
+    if (wrap) wrap.style.display = 'none';
+    if (imgPreview) imgPreview.src = '';
+}
+
+// ================= SESIÓN + REGISTRO + PUBLICACIONES / PRODUCTOS / EVENTOS =================
+const CLAVE_SESION_ACTUAL = 'raiz_viva_sesion_activa';
+let tipoPendienteTrasSesion = 'publicacion';
+
+function obtenerUsuarioActual() {
+    try {
+        const raw = sessionStorage.getItem(CLAVE_SESION_ACTUAL);
+        return raw ? JSON.parse(raw) : null;
+    } catch {
+        return null;
+    }
+}
+
+function guardarSesionActiva(usuario) {
+    sessionStorage.setItem(CLAVE_SESION_ACTUAL, JSON.stringify(usuario));
+}
+
+function cerrarSesionLocal() {
+    sessionStorage.removeItem(CLAVE_SESION_ACTUAL);
+    actualizarBotonRegistroUI();
+}
+
+function actualizarBotonRegistroUI() {
+    const linkReg = document.getElementById('nav-registro');
+    const linkLogin = document.getElementById('nav-login');
+    const usuario = obtenerUsuarioActual();
+
+    if (linkReg) {
+        if (usuario && usuario.nombre) {
+            linkReg.innerHTML = `<span class="nav-bullet b-claret"></span>☆ ${usuario.nombre} ☆`;
+        } else {
+            linkReg.innerHTML = `<span class="nav-bullet b-claret"></span>☆ REGISTRO ☆`;
+        }
+    }
+
+    if (linkLogin) {
+        if (usuario && usuario.nombre) {
+            linkLogin.innerHTML = `<span class="nav-bullet b-lime"></span>Cerrar sesión`;
+            linkLogin.onclick = function (e) {
+                e.preventDefault();
+                cerrarSesionLocal();
+            };
+        } else {
+            linkLogin.innerHTML = `<span class="nav-bullet b-lime"></span>Iniciar sesión`;
+            linkLogin.onclick = function (e) {
+                abrirModalLoginManual(e);
+            };
+        }
+    }
+}
+
+function abrirModalPorId(id) {
+    const el = document.getElementById(id);
+    if (el) el.classList.remove('modal-oculto');
+}
+
+function cerrarModalPorId(id) {
+    const el = document.getElementById(id);
+    if (el) el.classList.add('modal-oculto');
+}
+
+function cerrarModalFondoGenerico(event, id) {
+    if (event.target && event.target.id === id) {
+        cerrarModalPorId(id);
+    }
+}
+
+function abrirModalRegistroManual(event) {
+    if (event) event.preventDefault();
+    const estadoReg = document.getElementById('estado-registro-usuario');
+    if (estadoReg) estadoReg.textContent = '';
+    abrirModalPorId('modal-registro-usuario');
+}
+
+function abrirModalLoginManual(event) {
+    if (event) event.preventDefault();
+    const estadoLogin = document.getElementById('estado-login-usuario');
+    if (estadoLogin) estadoLogin.textContent = '';
+    abrirModalPorId('modal-login-usuario');
+}
+
+function abrirModalTipoRequerido(event, tipo) {
+    if (event) event.preventDefault();
+    tipoPendienteTrasSesion = tipo || 'publicacion';
+
+    const usuario = obtenerUsuarioActual();
+    if (!usuario || !usuario.correo) {
+        const estadoLogin = document.getElementById('estado-login-usuario');
+        if (estadoLogin) {
+            estadoLogin.textContent = `Inicia sesión para agregar un(a) ${tipoPendienteTrasSesion}.`;
+        }
+        abrirModalPorId('modal-login-usuario');
+        return;
+    }
+
+    const selectTipo = document.getElementById('contenido-tipo');
+    if (selectTipo) selectTipo.value = tipoPendienteTrasSesion;
+    ajustarCamposPorTipo();
+
+    const estadoCont = document.getElementById('estado-crear-contenido');
+    if (estadoCont) estadoCont.textContent = `Sesión iniciada como: ${usuario.nombre}`;
+    abrirModalPorId('modal-crear-contenido');
+}
+
+function ajustarCamposPorTipo() {
+    const tipo = document.getElementById('contenido-tipo')?.value || 'publicacion';
+    const etiqTitulo = document.getElementById('etiqueta-titulo-nombre');
+    const inputTitulo = document.getElementById('contenido-titulo');
+    const etiqA = document.getElementById('etiqueta-campo-a');
+    const inputA = document.getElementById('contenido-campo-a');
+    const filaB = document.getElementById('fila-campos-b');
+    const etiqB1 = document.getElementById('etiqueta-campo-b1');
+    const inputB1 = document.getElementById('contenido-campo-b1');
+    const etiqB2 = document.getElementById('etiqueta-campo-b2');
+    const inputB2 = document.getElementById('contenido-campo-b2');
+    const filaC = document.getElementById('fila-campos-c');
+    const etiqDesc = document.getElementById('etiqueta-contenido-desc');
+    const btnGuardar = document.getElementById('btn-guardar-contenido');
+
+    if (tipo === 'evento') {
+        if (etiqTitulo) etiqTitulo.textContent = 'Título del evento';
+        if (inputTitulo) inputTitulo.placeholder = 'Ej. Feria del Sarape y el Arte Textil';
+        if (etiqA) etiqA.textContent = 'Tipo de evento';
+        if (inputA) {
+            inputA.type = 'text';
+            inputA.removeAttribute('min');
+            inputA.removeAttribute('step');
+            inputA.placeholder = 'Ej. Exposición Artesanal y Cultural';
+        }
+        if (filaB) filaB.style.display = '';
+        if (etiqB1) etiqB1.textContent = 'Comunidad';
+        if (inputB1) inputB1.placeholder = 'Ej. Guadalupe Yancuitlalpan (Gualupita)';
+        if (etiqB2) etiqB2.textContent = 'Horario texto';
+        if (inputB2) inputB2.placeholder = 'Ej. 11:00 a 19:00 hrs';
+        if (filaC) filaC.style.display = '';
+        if (etiqDesc) etiqDesc.textContent = 'Descripción del evento';
+        if (btnGuardar) btnGuardar.textContent = 'Guardar evento';
+    } else if (tipo === 'producto') {
+        if (etiqTitulo) etiqTitulo.textContent = 'Nombre del producto';
+        if (inputTitulo) inputTitulo.placeholder = 'Ej. Gabán / Jorongo artesanal de invierno';
+        if (etiqA) etiqA.textContent = 'Precio (MXN)';
+        if (inputA) {
+            inputA.type = 'number';
+            inputA.min = '0';
+            inputA.step = '1';
+            inputA.placeholder = 'Ej. 950';
+        }
+        if (filaB) filaB.style.display = '';
+        if (etiqB1) etiqB1.textContent = 'Nombre del vendedor / taller';
+        if (inputB1) inputB1.placeholder = 'Ej. Taller textil El Telar de Gualupita';
+        if (etiqB2) etiqB2.textContent = 'Disponible';
+        if (inputB2) inputB2.placeholder = 'true o false';
+        if (filaC) filaC.style.display = 'none';
+        if (etiqDesc) etiqDesc.textContent = 'Descripción del producto';
+        if (btnGuardar) btnGuardar.textContent = 'Publicar';
+    } else {
+        if (etiqTitulo) etiqTitulo.textContent = 'Título de la publicación';
+        if (inputTitulo) inputTitulo.placeholder = 'Ej. Guadalupe Yancuitlalpan: La Tierra del Sarape';
+        if (etiqA) etiqA.textContent = 'Categoría';
+        if (inputA) {
+            inputA.type = 'text';
+            inputA.removeAttribute('min');
+            inputA.removeAttribute('step');
+            inputA.placeholder = 'Ej. Identidad y Arte Textil';
+        }
+        if (filaB) filaB.style.display = '';
+        if (etiqB1) etiqB1.textContent = 'Comunidad';
+        if (inputB1) inputB1.placeholder = 'Ej. Guadalupe Yancuitlalpan (Gualupita)';
+        if (etiqB2) etiqB2.textContent = 'Autor (nombre)';
+        if (inputB2) inputB2.placeholder = 'Se llena con tu usuario si lo dejas vacío';
+        if (filaC) filaC.style.display = 'none';
+        if (etiqDesc) etiqDesc.textContent = 'Contenido';
+        if (btnGuardar) btnGuardar.textContent = 'Publicar';
+    }
+}
+
+async function registrarUsuario(event) {
+    event.preventDefault();
+    const btn = document.getElementById('btn-registrar-usuario');
+    const estado = document.getElementById('estado-registro-usuario');
+
+    const payload = {
+        nombre: document.getElementById('usuario-nombre').value.trim(),
+        correo: document.getElementById('usuario-correo').value.trim(),
+        password: document.getElementById('usuario-password').value,
+        rol: 'usuario'
+    };
+
+    if (btn) btn.disabled = true;
+    if (estado) estado.textContent = 'Registrando usuario...';
+
+    try {
+        const res = await fetch('/api/usuarios', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (!res.ok) {
+            throw new Error(data.error || 'No se pudo completar el registro');
+        }
+
+        const usuarioGuardado = data.usuario || {
+            nombre: payload.nombre,
+            correo: payload.correo,
+            rol: payload.rol
+        };
+        guardarSesionActiva(usuarioGuardado);
+        actualizarBotonRegistroUI();
+        document.getElementById('form-registro-usuario')?.reset();
+        cerrarModalPorId('modal-registro-usuario');
+
+        const selectTipo = document.getElementById('contenido-tipo');
+        if (selectTipo) selectTipo.value = tipoPendienteTrasSesion || 'publicacion';
+        ajustarCamposPorTipo();
+
+        const estadoCont = document.getElementById('estado-crear-contenido');
+        if (estadoCont) estadoCont.textContent = `Sesión iniciada como: ${usuarioGuardado.nombre}`;
+        abrirModalPorId('modal-crear-contenido');
+    } catch (error) {
+        console.error('Error al registrar usuario:', error);
+        if (estado) estado.textContent = `❌ ${error.message}`;
+    } finally {
+        if (btn) btn.disabled = false;
+    }
+}
+
+async function iniciarSesionUsuario(event) {
+    event.preventDefault();
+    const btn = document.getElementById('btn-login-usuario');
+    const estado = document.getElementById('estado-login-usuario');
+
+    const payload = {
+        correo: document.getElementById('login-correo').value.trim(),
+        password: document.getElementById('login-password').value
+    };
+
+    if (btn) btn.disabled = true;
+    if (estado) estado.textContent = 'Verificando credenciales...';
+
+    try {
+        const res = await fetch('/api/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (!res.ok) {
+            throw new Error(data.error || 'No se pudo iniciar sesión');
+        }
+
+        const usuarioActivo = data.usuario;
+        guardarSesionActiva(usuarioActivo);
+        actualizarBotonRegistroUI();
+        document.getElementById('form-login-usuario')?.reset();
+        cerrarModalPorId('modal-login-usuario');
+
+        const selectTipo = document.getElementById('contenido-tipo');
+        if (selectTipo) selectTipo.value = tipoPendienteTrasSesion || 'publicacion';
+        ajustarCamposPorTipo();
+
+        const estadoCont = document.getElementById('estado-crear-contenido');
+        if (estadoCont) estadoCont.textContent = `Sesión iniciada como: ${usuarioActivo.nombre}`;
+        abrirModalPorId('modal-crear-contenido');
+    } catch (error) {
+        console.error('Error al iniciar sesión:', error);
+        if (estado) estado.textContent = `❌ ${error.message}`;
+    } finally {
+        if (btn) btn.disabled = false;
+    }
+}
+
+function crearTarjetaDesdeMongo(doc, tipo) {
+    const categoriasFiltro = {
+        hallazgo: { claseTab: 'tab-orange', filtro: 'hallazgo', etiq: 'HALLAZGO' },
+        lengua: { claseTab: 'tab-blue', filtro: 'lengua', etiq: 'LENGUA' },
+        tradicion: { claseTab: 'tab-lime', filtro: 'tradicion', etiq: 'TRADICIÓN' }
+    };
+
+    let titulo = '';
+    let meta = '';
+    let resumen = '';
+    let detalle = '';
+    let imagen = 'img/pinturas-tianguistenco.jpg';
+    let catInfo = categoriasFiltro.tradicion;
+
+    if (tipo === 'evento') {
+        titulo = doc.titulo || 'Evento comunitario';
+        const fechaTxt = doc.fecha_evento ? String(doc.fecha_evento).slice(0, 10) : '';
+        meta = `${doc.comunidad || 'Comunidad'} • ${doc.tipo_evento || 'Evento'} • ${doc.horario_texto || fechaTxt}`.trim();
+        resumen = doc.descripcion || '';
+        detalle = `${doc.descripcion || ''} ${doc.es_gratuito ? '(Entrada gratuita)' : ''}`.trim();
+        imagen = doc.imagen || 'img/chichen.jpg';
+        catInfo = categoriasFiltro.tradicion;
+    } else if (tipo === 'producto') {
+        titulo = doc.nombre || 'Producto artesanal';
+        const precioFmt = typeof doc.precio === 'number' ? `$${doc.precio} MXN` : (doc.precio || '');
+        meta = `${doc.vendedor_nombre || 'Taller local'} • ${precioFmt}`.trim();
+        resumen = doc.descripcion || '';
+        detalle = `${doc.descripcion || ''} — Disponible: ${doc.disponible === false ? 'No' : 'Sí'}`;
+        imagen = doc.imagen || 'img/milpa-comunidad.jpg';
+        catInfo = categoriasFiltro.hallazgo;
+    } else {
+        titulo = doc.titulo || 'Publicación';
+        meta = `${doc.comunidad || 'Comunidad'} • ${doc.categoria || 'Publicación'} • Por ${doc.autor_nombre || 'Raíz Viva'}`;
+        resumen = (doc.contenido || '').slice(0, 190) + ((doc.contenido || '').length > 190 ? '...' : '');
+        detalle = doc.contenido || '';
+        imagen = doc.imagen || 'img/lenguas-orales.jpg';
+        catInfo = categoriasFiltro.lengua;
+    }
+
+    const article = document.createElement('article');
+    article.className = 'folder-card news-horizontal-card noticia-dinamica';
+    article.dataset.categoria = catInfo.filtro;
+
+    const tab = document.createElement('div');
+    tab.className = `folder-tab ${catInfo.claseTab}`;
+    tab.textContent = `${tipo.toUpperCase()} // ${catInfo.etiq}`;
+
+    const cardContent = document.createElement('div');
+    cardContent.className = 'card-content';
+
+    const img = document.createElement('img');
+    img.src = imagen;
+    img.alt = titulo;
+    img.className = 'news-thumb';
+
+    const body = document.createElement('div');
+    body.className = 'news-body';
+
+    const metaEl = document.createElement('div');
+    metaEl.className = 'news-meta';
+    metaEl.textContent = meta;
+
+    const h4 = document.createElement('h4');
+    h4.textContent = titulo;
+
+    const resumenEl = document.createElement('p');
+    resumenEl.textContent = resumen;
+
+    const fullTextWrap = document.createElement('div');
+    fullTextWrap.className = 'news-full-text';
+    const fullTextP = document.createElement('p');
+    fullTextP.textContent = detalle;
+    fullTextWrap.appendChild(fullTextP);
+
+    const actions = document.createElement('div');
+    actions.className = 'news-actions';
+
+    const btnLeer = document.createElement('button');
+    btnLeer.type = 'button';
+    btnLeer.className = 'btn';
+    btnLeer.textContent = 'LEER MÁS';
+    btnLeer.onclick = function () { alternarNoticia(this); };
+
+    const btnVivian = document.createElement('button');
+    btnVivian.type = 'button';
+    btnVivian.className = 'btn btn-vivian-nota';
+    btnVivian.textContent = '✨ Preguntar a Vivian';
+    btnVivian.onclick = function () { consultarNotaAVivian(titulo); };
+
+    actions.appendChild(btnLeer);
+    actions.appendChild(btnVivian);
+
+    body.appendChild(metaEl);
+    body.appendChild(h4);
+    body.appendChild(resumenEl);
+    body.appendChild(fullTextWrap);
+    body.appendChild(actions);
+
+    cardContent.appendChild(img);
+    cardContent.appendChild(body);
+
+    article.appendChild(tab);
+    article.appendChild(cardContent);
+
+    return article;
+}
+
+async function guardarContenidoEnBD(event) {
+    event.preventDefault();
+    const usuario = obtenerUsuarioActual();
+    if (!usuario || !usuario.correo) {
+        cerrarModalPorId('modal-crear-contenido');
+        abrirModalPorId('modal-login-usuario');
+        return;
+    }
+
+    const btn = document.getElementById('btn-guardar-contenido');
+    const estado = document.getElementById('estado-crear-contenido');
+    const contenedor = document.getElementById('contenedor-noticias');
+    const tipo = document.getElementById('contenido-tipo').value;
+
+    const tituloVal = document.getElementById('contenido-titulo').value.trim();
+    const campoAVal = document.getElementById('contenido-campo-a').value.trim();
+    const campoB1Val = document.getElementById('contenido-campo-b1').value.trim();
+    const campoB2Val = document.getElementById('contenido-campo-b2').value.trim();
+    const textoVal = document.getElementById('contenido-texto').value.trim();
+
+    let endpoint = '/api/publicaciones';
+    let payload = {};
+
+    if (tipo === 'evento') {
+        endpoint = '/api/eventos';
+        const fechaInput = document.getElementById('contenido-campo-c1').value;
+        const gratuitoSelect = document.getElementById('contenido-campo-c2').value === 'true';
+        payload = {
+            titulo: tituloVal,
+            comunidad: campoB1Val,
+            tipo_evento: campoAVal,
+            descripcion: textoVal,
+            fecha_evento: fechaInput ? new Date(`${fechaInput}T12:00:00.000Z`).toISOString() : new Date().toISOString(),
+            horario_texto: campoB2Val,
+            es_gratuito: gratuitoSelect,
+            imagen: imagenBase64Actual,
+            ubicacion_maps: {}
+        };
+    } else if (tipo === 'producto') {
+        endpoint = '/api/productos';
+        const dispBool = campoB2Val.toLowerCase() !== 'false';
+        payload = {
+            vendedor_nombre: campoB1Val || usuario.nombre,
+            nombre: tituloVal,
+            descripcion: textoVal,
+            precio: Number(campoAVal) || 0,
+            disponible: dispBool,
+            imagen: imagenBase64Actual
+        };
+    } else {
+        endpoint = '/api/publicaciones';
+        payload = {
+            titulo: tituloVal,
+            categoria: campoAVal,
+            comunidad: campoB1Val,
+            autor_nombre: campoB2Val || usuario.nombre,
+            contenido: textoVal,
+            imagen: imagenBase64Actual,
+            fecha_publicacion: new Date().toISOString(),
+            comentarios: []
+        };
+    }
+
+    if (btn) btn.disabled = true;
+    if (estado) estado.textContent = tipo === 'evento' ? 'Guardando evento...' : 'Publicando...';
+
+    try {
+        const res = await fetch(endpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (!res.ok) {
+            throw new Error(data.error || 'No se pudo publicar');
+        }
+
+        const docGuardado = data.documento || data;
+        if (contenedor) {
+            contenedor.prepend(crearTarjetaDesdeMongo(docGuardado, tipo));
+        }
+
+        document.getElementById('form-crear-contenido')?.reset();
+        limpiarPreviewImagen();
+        ajustarCamposPorTipo();
+        if (estado) estado.textContent = tipo === 'evento' ? '✅ Evento guardado.' : '✅ Publicado correctamente.';
+        setTimeout(() => cerrarModalPorId('modal-crear-contenido'), 450);
+    } catch (error) {
+        console.error('Error al guardar:', error);
+        if (estado) estado.textContent = `❌ ${error.message}`;
+    } finally {
+        if (btn) btn.disabled = false;
+    }
+}
+
+async function cargarElementosDesdeBD() {
+    const contenedor = document.getElementById('contenedor-noticias');
+    if (!contenedor) return;
+
+    const endpoints = [
+        { url: '/api/publicaciones', tipo: 'publicacion' },
+        { url: '/api/productos', tipo: 'producto' },
+        { url: '/api/eventos', tipo: 'evento' }
+    ];
+
+    for (const ep of endpoints) {
+        try {
+            const res = await fetch(ep.url);
+            if (!res.ok) continue;
+            const lista = await res.json();
+            if (!Array.isArray(lista)) continue;
+            lista.forEach((doc) => {
+                contenedor.prepend(crearTarjetaDesdeMongo(doc, ep.tipo));
+            });
+        } catch (err) {
+            console.warn(`No se pudo cargar ${ep.url}:`, err);
+        }
+    }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    localStorage.removeItem('raiz_viva_usuario_registrado');
+    sessionStorage.removeItem(CLAVE_SESION_ACTUAL);
+    actualizarBotonRegistroUI();
+    ajustarCamposPorTipo();
+    cargarElementosDesdeBD();
+});

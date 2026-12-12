@@ -5,29 +5,37 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Raíz Viva - Patrimonio y Cultura de los Pueblos Indígenas de México</title>
     <link rel="stylesheet" href="style.css">
+    <link rel="icon" type="image/png" href="img/L.png">
+    
 </head>
 <body>
 
-    <header class="window-header">
+   <header class="window-header">
         <div class="logo-container">
-            <span class="window-dots">
+            <span class="window-dots" aria-hidden="true">
                 <i class="dot red"></i>
                 <i class="dot orange"></i>
                 <i class="dot lime"></i>
             </span>
             <h1>raíz viva</h1>
+            <img src="img/CHI.gif" alt="" class="logo-gif" aria-hidden="true">
+            <span class="header-badge">LOS CHIIKAWAS</span>
         </div>
+
         <nav>
             <ul>
-                <li><a href="#pueblos">Pueblos Indígenas</a></li>
-                <li><a href="#gastronomia">Gastronomía</a></li>
-                <li><a href="#textiles">Técnica y Creación</a></li>
-                <li><a href="#economia">Economía</a></li>
-                <li><a href="#festividades">Festividades</a></li>
-                <li><a href="#territorios">Territorios</a></li>
-                <li><a href="V.html" class="nav-special">Vista V</a></li>
+                <li><a href="#pueblos"><span class="nav-bullet b-claret"></span>Pueblos Indígenas</a></li>
+                <li><a href="#gastronomia"><span class="nav-bullet b-orange"></span>Gastronomía</a></li>
+                <li><a href="#textiles"><span class="nav-bullet b-blue"></span>Técnica y Creación</a></li>
+                <li><a href="#economia"><span class="nav-bullet b-lime"></span>Economía</a></li>
+                <li><a href="#festividades"><span class="nav-bullet b-red"></span>Festividades</a></li>
+                <li><a href="#territorios"><span class="nav-bullet b-claret"></span>Territorios</a></li>
+                <li><a href="prueba.html" class="nav-special">Noti-Chiias↗</a></li>
             </ul>
         </nav>
+
+        <!-- Barra de progreso de lectura -->
+        <div class="scroll-progress-bar" id="scroll-progress"></div>
     </header>
 
     <section class="hero">
@@ -38,6 +46,13 @@
 
         <div class="title-box">
             <h2>RAÍZ VIVA</h2>
+        </div>
+        <div class="hero-stamp" aria-hidden="true">
+            <div class="stamp-inner">
+                <span class="stamp-top">ARCHIVO CULTURAL</span>
+                <span class="stamp-center">MX • 2026</span>
+                <span class="stamp-bottom">EDICIÓN VIVA</span>
+            </div>
         </div>
 
         <h3 class="hero-claim">El patrimonio no solo se conserva. Se vive.</h3>
@@ -79,6 +94,29 @@
             </div>
         </section>
 
+        <!-- CUARTA CINTA SEPARADORA (VERDE LIMA) -->
+        <div class="data-ticker ticker-lime" aria-label="Datos sobre pueblos indígenas y territorios">
+            <div class="ticker-track">
+                <span>MÁS DE 23 MILLONES DE PERSONAS SE AUTOADSCRIBEN INDÍGENAS</span>
+                <span class="ticker-dot">✦</span>
+                <span>70 PUEBLOS INDÍGENAS Y AFROMEXICANO EN MÉXICO</span>
+                <span class="ticker-dot">✦</span>
+                <span>LENGUA, TERRITORIO Y ORGANIZACIÓN COMUNITARIA</span>
+                <span class="ticker-dot">✦</span>
+                <span>CONOCIMIENTOS QUE CONSTRUYEN EL PRESENTE</span>
+                <span class="ticker-dot">✦</span>
+                <!-- Duplicado para el bucle continuo -->
+                <span>MÁS DE 23 MILLONES DE PERSONAS SE AUTOADSCRIBEN INDÍGENAS</span>
+                <span class="ticker-dot">✦</span>
+                <span>70 PUEBLOS INDÍGENAS Y AFROMEXICANO EN MÉXICO</span>
+                <span class="ticker-dot">✦</span>
+                <span>LENGUA, TERRITORIO Y ORGANIZACIÓN COMUNITARIA</span>
+                <span class="ticker-dot">✦</span>
+                <span>CONOCIMIENTOS QUE CONSTRUYEN EL PRESENTE</span>
+                <span class="ticker-dot">✦</span>
+            </div>
+        </div>
+
         <section id="gastronomia" class="editorial-section">
             <span class="section-tag tag-orange">02 // SABERES CULINARIOS</span>
             <h3>Gastronomía</h3>
@@ -111,6 +149,29 @@
             </div>
         </section>
 
+        <!-- CINTA SEPARADORA DE DATOS EDITORIAL -->
+        <div class="data-ticker" aria-label="Datos culturales de México">
+            <div class="ticker-track">
+                <span>68 LENGUAS ORIGINARIAS EN MÉXICO</span>
+                <span class="ticker-dot">✦</span>
+                <span>364 VARIANTES LINGÜÍSTICAS</span>
+                <span class="ticker-dot">✦</span>
+                <span>PATRIMONIO VIVO Y MEMORIA COMUNITARIA</span>
+                <span class="ticker-dot">✦</span>
+                <span>AUTORÍA Y SABERES ANCESTRALES</span>
+                <span class="ticker-dot">✦</span>
+                <!-- Duplicado para el bucle continuo sin cortes -->
+                <span>68 LENGUAS ORIGINARIAS EN MÉXICO</span>
+                <span class="ticker-dot">✦</span>
+                <span>364 VARIANTES LINGÜÍSTICAS</span>
+                <span class="ticker-dot">✦</span>
+                <span>PATRIMONIO VIVO Y MEMORIA COMUNITARIA</span>
+                <span class="ticker-dot">✦</span>
+                <span>AUTORÍA Y SABERES ANCESTRALES</span>
+                <span class="ticker-dot">✦</span>
+            </div>
+        </div>
+
         <section id="textiles" class="editorial-section">
             <span class="section-tag tag-blue">03 // OFICIO Y AUTORÍA</span>
             <h3>Técnica y Creación</h3>
@@ -121,6 +182,29 @@
                 </div>
             </div>
         </section>
+
+        <!-- SEGUNDA CINTA SEPARADORA (AZUL) -->
+        <div class="data-ticker ticker-blue" aria-label="Datos sobre economía y territorio">
+            <div class="ticker-track">
+                <span>PRODUCCIÓN COLECTIVA Y COMERCIO JUSTO</span>
+                <span class="ticker-dot">✦</span>
+                <span>RESPETO A LA AUTORÍA ARTESANAL</span>
+                <span class="ticker-dot">✦</span>
+                <span>TERRITORIOS DE BIODIVERSIDAD Y MEMORIA</span>
+                <span class="ticker-dot">✦</span>
+                <span>ECONOMÍA SOLIDARIA COMUNITARIA</span>
+                <span class="ticker-dot">✦</span>
+                <!-- Duplicado para el bucle continuo -->
+                <span>PRODUCCIÓN COLECTIVA Y COMERCIO JUSTO</span>
+                <span class="ticker-dot">✦</span>
+                <span>RESPETO A LA AUTORÍA ARTESANAL</span>
+                <span class="ticker-dot">✦</span>
+                <span>TERRITORIOS DE BIODIVERSIDAD Y MEMORIA</span>
+                <span class="ticker-dot">✦</span>
+                <span>ECONOMÍA SOLIDARIA COMUNITARIA</span>
+                <span class="ticker-dot">✦</span>
+            </div>
+        </div>
 
         <section id="economia" class="editorial-section">
             <span class="section-tag tag-lime">04 // ORGANIZACIÓN Y TRABAJO</span>
@@ -178,6 +262,29 @@
             </div>
         </section>
 
+        <!-- TERCERA CINTA SEPARADORA (NARANJA) -->
+        <div class="data-ticker ticker-orange" aria-label="Datos sobre festividades y comunidad">
+            <div class="ticker-track">
+                <span>CELEBRACIÓN, MÚSICA Y MEMORIA COLECTIVA</span>
+                <span class="ticker-dot">✦</span>
+                <span>CICLOS AGRÍCOLAS Y RITUALES VIVOS</span>
+                <span class="ticker-dot">✦</span>
+                <span>RECIPROCIDAD Y RESPETO COMUNITARIO</span>
+                <span class="ticker-dot">✦</span>
+                <span>RAÍZ VIVA • PATRIMONIO DE MÉXICO</span>
+                <span class="ticker-dot">✦</span>
+                <!-- Duplicado para el bucle continuo -->
+                <span>CELEBRACIÓN, MÚSICA Y MEMORIA COLECTIVA</span>
+                <span class="ticker-dot">✦</span>
+                <span>CICLOS AGRÍCOLAS Y RITUALES VIVOS</span>
+                <span class="ticker-dot">✦</span>
+                <span>RECIPROCIDAD Y RESPETO COMUNITARIO</span>
+                <span class="ticker-dot">✦</span>
+                <span>RAÍZ VIVA • PATRIMONIO DE MÉXICO</span>
+                <span class="ticker-dot">✦</span>
+            </div>
+        </div>
+
         <section id="territorios" class="editorial-section">
             <span class="section-tag tag-claret">06 // ESPACIO Y VÍNCULO</span>
             <h3>Territorios</h3>
@@ -213,30 +320,69 @@
     </div>
 
     <footer>
-        <div class="footer-box">
-            <h4>raíz viva</h4>
-        </div>
-        <p>Un espacio editorial para acercarnos a la cultura y al patrimonio de los pueblos indígenas de México, sin reducir su diversidad a una sola historia.</p>
-        <p class="footer-highlight"><strong>Esto es solo el comienzo. La diversidad se conoce escuchando.</strong></p>
-        <div class="footer-links">
-            <a href="#gastronomia">Gastronomía</a>
-            <a href="#pueblos">Pueblos indígenas</a>
-            <a href="#economia">Economía</a>
-            <a href="#pueblos">Diversidad lingüística</a>
-            <a href="#festividades">Festividades</a>
-            <a href="#territorios">Territorios</a>
-            <a href="#textiles">Diversidad cultural</a>
+        <div class="footer-container">
+            <div class="footer-grid">
+                <!-- Columna 1: Identidad y manifiesto -->
+                <div class="footer-col footer-brand">
+                    <div class="footer-box">
+                        <span class="window-dots" aria-hidden="true">
+                            <i class="dot red"></i>
+                            <i class="dot orange"></i>
+                            <i class="dot lime"></i>
+                        </span>
+                        <h4>raíz viva</h4>
+                    </div>
+                    <p>Un espacio editorial para acercarnos a la cultura y al patrimonio de los pueblos indígenas de México, sin reducir su diversidad a una sola historia.</p>
+                    <div class="footer-quote">
+                        <strong>Esto es solo el comienzo. La diversidad se conoce escuchando.</strong>
+                    </div>
+                </div>
+
+                <!-- Columna 2: Índice de secciones -->
+                <div class="footer-col">
+                    <span class="footer-tag tag-orange">01 // EXPLORAR ARCHIVO</span>
+                    <div class="footer-links">
+                        <a href="#gastronomia">Gastronomía</a>
+                        <a href="#pueblos">Pueblos indígenas</a>
+                        <a href="#economia">Economía</a>
+                        <a href="#pueblos">Diversidad lingüística</a>
+                        <a href="#festividades">Festividades</a>
+                        <a href="#territorios">Territorios</a>
+                        <a href="#textiles">Diversidad cultural</a>
+                    </div>
+                </div>
+
+                <!-- Columna 3: Ficha técnica / Herramientas -->
+                <div class="footer-col">
+                    <span class="footer-tag tag-lime">02 // HERRAMIENTAS VIVAS</span>
+                    <ul class="footer-meta-list">
+                        <li><span class="meta-dot b-orange"></span> Asistente editorial: <strong>Vivian IA</strong></li>
+                        <li><span class="meta-dot b-blue"></span> Traductor: <strong>6 Lenguas Originarias</strong></li>
+                        <li><span class="meta-dot b-lime"></span> Audio: <strong>Memoria Sonora Pod</strong></li>
+                    </ul>
+                    <div class="footer-actions">
+                        <a href="prueba.html" class="footer-btn-v">Noti-Chiias↗</a>
+                        <a href="#" class="footer-btn-top">↑ Subir</a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="footer-bottom">
+                <span>ARCHIVO CULTURAL • MÉXICO</span>
+                <span>PATRIMONIO VIVO • EDICIÓN 2026</span>
+            </div>
         </div>
     </footer>
 
-    <!-- Chat Flotante -->
+    <!-- Chat Flotante de Vivian -->
     <button id="chat-flotante-btn" onclick="toggleChat()" title="Hablar con Vivian">
-        ✨
+        <img src="img/V1.png" alt="Vivian IA" class="vivian-btn-img">
     </button>
 
     <div id="ventana-chat" class="ventana-chat-oculta">
         <div class="header-chat">
             <div class="chat-title-group">
+                <img src="img/V1.png" alt="" class="vivian-avatar-mini" aria-hidden="true">
                 <span class="dot lime"></span>
                 <span>VIVIAN // ASISTENTE IA</span>
             </div>
@@ -245,7 +391,10 @@
 
         <div class="cuerpo-chat">
             <div id="respuestas-historial" class="mensajes-container">
-                <p class="mensaje-ia">¡Hola! Soy Vivian, tu asistente editorial en Raíz Viva. ¿Sobre qué pueblo, tradición o tema quieres conversar hoy?</p>
+                <div class="mensaje-ia-con-avatar" style="margin-bottom: 12px;">
+                    <img src="img/V1.png" alt="Vivian" class="vivian-avatar-mini">
+                    <p class="mensaje-ia">¡Hola! Soy Vivian, tu asistente editorial en Raíz Viva. ¿Sobre qué pueblo, tradición o tema quieres conversar hoy?</p>
+                </div>
             </div>
         </div>
 
@@ -257,12 +406,13 @@
 
     <!-- ================= TRADUCTOR FLOTANTE DE LENGUAS ORIGINARIAS ================= -->
     <button id="traductor-flotante-btn" onclick="toggleTraductor()" title="Traductor de Lenguas Indígenas">
-        🗣️
+        <img src="img/CHT.png" alt="Traductor de lenguas" class="traductor-btn-img">
     </button>
 
     <div id="ventana-traductor" class="ventana-chat-oculta">
         <div class="header-traductor">
             <div class="chat-title-group">
+                <img src="img/CHT.png" alt="" class="traductor-avatar-mini" aria-hidden="true">
                 <span class="dot orange"></span>
                 <span>LENGUAS VIVAS // TRADUCTOR</span>
             </div>
@@ -290,78 +440,116 @@
 
             <button id="btn-traducir" onclick="traducirLengua()">TRADUCIR</button>
 
-            <div id="resultado-traduccion" class="caja-resultado-traduccion">
-                Selecciona una lengua originaria y escribe una frase para traducir.
+            <div id="resultado-traduccion" class="caja-resultado-traduccion traductor-respuesta-box">
+                <img src="img/CHT.png" alt="Traductor" class="traductor-avatar-mini">
+                <span id="texto-resultado-traduccion">Selecciona una lengua originaria y escribe una frase para traducir.</span>
             </div>
         </div>
     </div>
 
     <!-- ================= REPRODUCTOR POD DE AUDIO CULTURAL ================= -->
-    <aside class="raiz-pod" aria-label="Reproductor de audio cultural">
+    <aside class="raiz-pod" id="raiz-pod" aria-label="Reproductor de audio cultural">
         <div class="pod-header">
             <span class="pod-badge">AUDIO // MEMORIA SONORA</span>
-            <span class="pod-status" id="pod-estado">LISTO</span>
-        </div>
-
-        <!-- Pantalla LCD -->
-        <div class="lcd-screen">
-            <div class="lcd-top-row">
-                <img src="img/IAR.png" alt="Carátula Raíz Viva" class="lcd-cover">
-                <div class="lcd-track-info">
-                    <div id="winamp-cancion" class="lcd-title">ESPERANDO PISTA...</div>
-                    <div class="lcd-artist">RAÍZ VIVA • CULTURA</div>
-                </div>
-                <div class="lcd-eq" aria-hidden="true">
-                    <span class="eq-col c1"></span>
-                    <span class="eq-col c2"></span>
-                    <span class="eq-col c3"></span>
-                    <span class="eq-col c4"></span>
-                    <span class="eq-col c5"></span>
-                    <span class="eq-col c6"></span>
-                    <span class="eq-col c7"></span>
-                    <span class="eq-col c8"></span>
-                </div>
-            </div>
-
-            <div class="lcd-progress-row">
-                <div class="lcd-track-line">
-                    <div class="winamp-seek-bar lcd-fill"></div>
-                    <span class="lcd-thumb"></span>
-                </div>
-            </div>
-
-            <div class="lcd-time-row">
-                <span id="winamp-tiempo">00:00</span>
-                <span id="winamp-duracion">--:--</span>
+            <div class="pod-header-actions">
+                <span class="pod-status" id="pod-estado">LISTO</span>
+                <button type="button" class="pod-mini-btn" onclick="togglePlaylist()" title="Ver lista de pistas">☰</button>
+                <button type="button" class="pod-mini-btn" onclick="toggleMinimizarPod()" title="Minimizar / Expandir">—</button>
             </div>
         </div>
 
-        <!-- Controles inferiores y bocinas -->
-        <div class="pod-controls-row">
-            <div class="speaker-grille" aria-hidden="true"></div>
+        <div class="pod-body" id="pod-body">
+            <!-- Pantalla LCD -->
+            <div class="lcd-screen">
+                <div class="lcd-top-row">
+                    <div class="lcd-cover-wrap">
+                        <img src="img/IAR.png" alt="Carátula Raíz Viva" class="lcd-cover">
+                    </div>
+                    <div class="lcd-track-info">
+                        <div id="winamp-cancion" class="lcd-title">ESPERANDO PISTA...</div>
+                        <div class="lcd-artist">RAÍZ VIVA • CULTURA</div>
+                    </div>
+                    <div class="lcd-eq" aria-hidden="true">
+                        <span class="eq-col c1"></span>
+                        <span class="eq-col c2"></span>
+                        <span class="eq-col c3"></span>
+                        <span class="eq-col c4"></span>
+                        <span class="eq-col c5"></span>
+                        <span class="eq-col c6"></span>
+                    </div>
+                </div>
 
-            <div class="pod-btn-group pill-pair">
-                <button type="button" onclick="controlarReproductor('prev')" title="Anterior">⇄</button>
-                <button type="button" onclick="controlarReproductor('next')" title="Siguiente pista">🔀</button>
+                <!-- Barra clicable para adelantar/retroceder -->
+                <div class="lcd-progress-row">
+                    <div class="lcd-track-line" id="lcd-track-line" title="Haz clic para adelantar o retroceder">
+                        <div class="winamp-seek-bar lcd-fill"></div>
+                        <span class="lcd-thumb"></span>
+                    </div>
+                </div>
+
+                <div class="lcd-time-row">
+                    <span id="winamp-tiempo">00:00</span>
+                    <span id="pod-track-num">01 / 09</span>
+                    <span id="winamp-duracion">--:--</span>
+                </div>
             </div>
 
-            <div class="pod-btn-group transport-cluster">
-                <button type="button" class="btn-side" onclick="controlarReproductor('prev')" title="Anterior">⏮</button>
-                <button type="button" class="btn-main" onclick="controlarReproductor('play')" title="Reproducir / Pausar">▶/⏸</button>
-                <button type="button" class="btn-side" onclick="controlarReproductor('next')" title="Siguiente">⏭</button>
+            <!-- Controles inferiores y volumen -->
+            <div class="pod-controls-row">
+                <div class="speaker-grille" aria-hidden="true"></div>
+
+                <div class="pod-btn-group">
+                    <button type="button" id="btn-shuffle" onclick="toggleAleatorio()" title="Modo aleatorio">🔀</button>
+                    <button type="button" onclick="controlarReproductor('prev')" title="Anterior">⏮</button>
+                    <button type="button" class="btn-main" id="btn-play-pause" onclick="controlarReproductor('play')" title="Reproducir / Pausar">▶</button>
+                    <button type="button" onclick="controlarReproductor('next')" title="Siguiente">⏭</button>
+                    <button type="button" onclick="controlarReproductor('stop')" title="Detener">⏹</button>
+                </div>
+
+                <div class="pod-vol-wrap" title="Volumen">
+                    <span class="vol-icon">🔊</span>
+                    <input type="range" id="pod-volumen" min="0" max="1" step="0.05" value="0.85" aria-label="Control de volumen">
+                </div>
             </div>
 
-            <div class="pod-btn-group pill-pair">
-                <button type="button" onclick="controlarReproductor('pause')" title="Pausar">⊕</button>
-                <button type="button" onclick="controlarReproductor('stop')" title="Detener">♡</button>
+            <!-- Cajón desplegable de Playlist -->
+            <div class="pod-playlist pod-oculto" id="pod-playlist">
+                <div class="playlist-titulo">LISTA DE REPRODUCCIÓN</div>
+                <ul id="lista-pistas-ui"></ul>
             </div>
-
-            <div class="speaker-grille" aria-hidden="true"></div>
         </div>
 
         <div id="youtube-player-container" style="display:none;"></div>
     </aside>
 
-    <script src="jv.js"></script>
+    <!-- MODAL DE FICHA EDITORIAL -->
+    <div id="modal-ficha" class="modal-overlay modal-oculto" onclick="cerrarModalFondo(event)">
+        <div class="modal-ventana">
+            <div class="modal-header">
+                <div class="chat-title-group">
+                    <span class="window-dots">
+                        <i class="dot red"></i>
+                        <i class="dot orange"></i>
+                        <i class="dot lime"></i>
+                    </span>
+                    <span id="modal-categoria">ARCHIVO // DETALLE</span>
+                </div>
+                <button class="cerrar-btn" onclick="cerrarModal()">✕</button>
+            </div>
+            <div class="modal-cuerpo">
+                <span id="modal-etiqueta" class="section-tag tag-claret">FICHA TÉCNICA</span>
+                <h3 id="modal-titulo">Título de la ficha</h3>
+                <p id="modal-texto-principal"></p>
+                <div class="taped-quote">
+                    <p id="modal-dato-extra"></p>
+                </div>
+                <div class="modal-footer-acciones">
+                    <button id="modal-btn-vivian" class="btn">✨ Preguntar a Vivian sobre esto</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="Jv.js"></script>
 </body>
 </html>

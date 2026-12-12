@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Raíz-Chii-Kawa | Noticias — Raíz Viva</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="icon" type="image/png" href="img/L.png">
+</head>
+<body>
+
+    <!-- BARRA SUPERIOR EDITORIAL -->
+    <header class="window-header">
+        <div class="logo-container">
+            <span class="window-dots" aria-hidden="true">
+                <i class="dot red"></i>
+                <i class="dot orange"></i>
+                <i class="dot lime"></i>
+            </span>
+            <a href="index.html" class="logo-link">
+                <h1>Raiz-Chii-Kawa</h1>
+            </a>
+            <img src="img/CHI.gif" alt="" class="logo-gif" aria-hidden="true">
+            <span class="header-badge">LOS CHIIKAWAS</span>
+        </div>
+
+        <nav>
+            <ul>
+                <li><a href="#registro" id="nav-registro" class="nav-registro" onclick="abrirModalRegistroManual(event)"><span class="nav-bullet b-claret"></span>☆ REGISTRO ☆</a></li>
+                <li><a href="#login" id="nav-login" class="nav-registro" onclick="abrirModalLoginManual(event)"><span class="nav-bullet b-lime"></span>Iniciar sesión</a></li>
+                <li><a href="#eventos" onclick="abrirModalTipoRequerido(event, 'evento')"><span class="nav-bullet b-orange"></span>Eventos</a></li>
+                <li><a href="#productos" onclick="abrirModalTipoRequerido(event, 'producto')"><span class="nav-bullet b-blue"></span>Productos</a></li>
+                <li><a href="#publicar" onclick="abrirModalTipoRequerido(event, 'publicacion')"><span class="nav-bullet b-lime"></span>Publicar</a></li>
+                <li><a href="index.html" class="nav-special">← Inicio</a></li>
+            </ul>
+        </nav>
+
+        <div class="scroll-progress-bar" id="scroll-progress"></div>
+    </header>
+
+    <!-- PORTADA DE NOTICIAS -->
+    <section class="blog-hero">
+        <div class="hero-stickers">
+            <span class="sticker lime">BITÁCORA CULTURAL</span>
+            <span class="sticker orange">NOTICIAS Y HALLAZGOS</span>
+        </div>
+
+        <div class="title-box">
+            <h2>RAÍZ-CHII-KAWA</h2>
+        </div>
+
+        <div class="hero-stamp" aria-hidden="true">
+            <div class="stamp-inner">
+                <span class="stamp-top">SECCIÓN NOTICIAS</span>
+                <span class="stamp-center">RCK • 2026</span>
+                <span class="stamp-bottom">EDICIÓN VIVA</span>
+            </div>
+        </div>
+
+        <h3 class="hero-claim">Explora la cultura en la palma de tu mano.</h3>
+        <p>Conviértete en un gran experto en la cultura del Estado de México y sus alrededores a través de noticias, hallazgos y crónicas comunitarias.</p>
+
+        <div class="blog-banner-frame">
+            <img src="img/chichen.jpg" alt="Zona arqueológica maya de Chichén Itzá">
+            <div class="blog-banner-caption">
+                <span>NOTICIA DESTACADA // PATRIMONIO ARQUEOLÓGICO Y VIVO</span>
+                <span>MÉXICO • MEMORIA CONTINUA</span>
+            </div>
+        </div>
+    </section>
+
+    <!-- CONTENIDO EXCLUSIVO DE NOTICIAS -->
+    <div class="container">
+
+        <!-- CINTA SEPARADORA -->
+        <div class="data-ticker ticker-orange" aria-label="Cinta de noticias culturales">
+            <div class="ticker-track">
+                <span>BOLETÍN CULTURAL RAÍZ-CHII-KAWA</span>
+                <span class="ticker-dot">✦</span>
+                <span>NOTICIAS DEL ESTADO DE MÉXICO Y ALREDEDORES</span>
+                <span class="ticker-dot">✦</span>
+                <span>HALLAZGOS, LENGUAS Y MEMORIA COMUNITARIA</span>
+                <span class="ticker-dot">✦</span>
+                <span>CONOCER EMPIEZA POR RESPETAR</span>
+                <span class="ticker-dot">✦</span>
+                <!-- Duplicado continuo -->
+                <span>BOLETÍN CULTURAL RAÍZ-CHII-KAWA</span>
+                <span class="ticker-dot">✦</span>
+                <span>NOTICIAS DEL ESTADO DE MÉXICO Y ALREDEDORES</span>
+                <span class="ticker-dot">✦</span>
+                <span>HALLAZGOS, LENGUAS Y MEMORIA COMUNITARIA</span>
+                <span class="ticker-dot">✦</span>
+                <span>CONOCER EMPIEZA POR RESPETAR</span>
+                <span class="ticker-dot">✦</span>
+            </div>
+        </div>
+
+        <!-- ARCHIVO DE NOTICIAS -->
+        <section id="noticias" class="editorial-section">
+            <span class="section-tag tag-claret">ARCHIVO // NOTICIAS RECIENTES</span>
+            <h3>Noticias y Crónicas</h3>
+            <p class="section-intro">Filtra o despliega cada nota para conocer el contexto completo.</p>
+
+            <!-- Filtros rápidos de noticias -->
+            <div class="news-filters" role="group" aria-label="Filtrar noticias por categoría">
+                <button type="button" class="filter-btn active" onclick="filtrarNoticias('todas', this)">Todas</button>
+                <button type="button" class="filter-btn" onclick="filtrarNoticias('hallazgo', this)">Hallazgos</button>
+                <button type="button" class="filter-btn" onclick="filtrarNoticias('lengua', this)">Lengua</button>
+                <button type="button" class="filter-btn" onclick="filtrarNoticias('tradicion', this)">Tradición</button>
+            </div>
+
+            <div class="news-feed" id="contenedor-noticias">
+
+                <!-- NOTICIA 01 -->
+                <article class="folder-card news-horizontal-card" data-categoria="hallazgo">
+                    <div class="folder-tab tab-orange">HALLAZGO // ESTADO DE MÉXICO</div>
+                    <div class="card-content">
+                        <img src="img/pinturas-tianguistenco.jpg" alt="Pinturas rupestres encontradas en Santiago Tianguistenco" class="news-thumb">
+                        <div class="news-body">
+                            <div class="news-meta">SANTIAGO TIANGUISTENCO • PATRIMONIO LOCAL</div>
+                            <h4>Pinturas encontradas en Santiago Tianguistenco</h4>
+                            <p>Pinturas encontradas en la comunidad de Santiago Tianguistenco aportando una gran aportación cultural e histórica a su municipio.</p>
+
+                            <div class="news-full-text">
+                                <p>El registro de estas manifestaciones gráficas abre nuevas líneas de diálogo sobre la memoria territorial y la presencia ancestral en la región del Valle de Toluca y Gualupita, destacando la importancia de su resguardo comunitario.</p>
+                            </div>
+
+                            <div class="news-actions">
+                                <button type="button" class="btn" onclick="alternarNoticia(this)">LEER MÁS</button>
+                                <button type="button" class="btn btn-vivian-nota" onclick="consultarNotaAVivian('Pinturas rupestres encontradas en Santiago Tianguistenco')">✨ Preguntar a Vivian</button>
+                            </div>
+                        </div>
+                    </div>
+                </article>
+
+                <!-- NOTICIA 02 -->
+                <article class="folder-card news-horizontal-card" data-categoria="lengua">
+                    <div class="folder-tab tab-blue">LENGUA // COMUNIDAD</div>
+                    <div class="card-content">
+                        <img src="img/lenguas-orales.jpg" alt="Encuentro de hablantes de lenguas originarias" class="news-thumb">
+                        <div class="news-body">
+                            <div class="news-meta">DIVERSIDAD LINGÜÍSTICA • CRÓNICA</div>
+                            <h4>Talleres comunitarios de transmisión oral</h4>
+                            <p>Jóvenes y personas mayores comparten relatos, vocabulario cotidiano y cantos tradicionales para fortalecer el uso de las lenguas originarias.</p>
+
+                            <div class="news-full-text">
+                                <p>A través de encuentros intergeneracionales, las comunidades documentan expresiones propias, topónimos y saberes ligados al ciclo agrícola y a la vida diaria.</p>
+                            </div>
+
+                            <div class="news-actions">
+                                <button type="button" class="btn" onclick="alternarNoticia(this)">LEER MÁS</button>
+                                <button type="button" class="btn btn-vivian-nota" onclick="consultarNotaAVivian('Talleres comunitarios de transmisión oral en lenguas originarias')">✨ Preguntar a Vivian</button>
+                            </div>
+                        </div>
+                    </div>
+                </article>
+
+                <!-- NOTICIA 03 -->
+                <article class="folder-card news-horizontal-card" data-categoria="tradicion">
+                    <div class="folder-tab tab-lime">TRADICIÓN // TERRITORIO</div>
+                    <div class="card-content">
+                        <img src="img/milpa-comunidad.jpg" alt="Cosecha comunitaria de maíz nativo en el Estado de México" class="news-thumb">
+                        <div class="news-body">
+                            <div class="news-meta">VALLE DE TOLUCA • AGROBIODIVERSIDAD</div>
+                            <h4>Resguardo de semillas nativas y saberes de la milpa</h4>
+                            <p>Productores locales intercambian variedades criollas de maíz y técnicas tradicionales de cultivo adaptadas a los suelos de altura.</p>
+
+                            <div class="news-full-text">
+                                <p>Las ferias comunitarias de semillas permiten conservar maíces cónicos, cacahuacintle y variantes pigmentadas, fortaleciendo la autonomía alimentaria y la memoria agrícola de cada localidad.</p>
+                            </div>
+
+                            <div class="news-actions">
+                                <button type="button" class="btn" onclick="alternarNoticia(this)">LEER MÁS</button>
+                                <button type="button" class="btn btn-vivian-nota" onclick="consultarNotaAVivian('Resguardo de semillas nativas y saberes de la milpa en el Estado de México')">✨ Preguntar a Vivian</button>
+                            </div>
+                        </div>
+                    </div>
+                </article>
+
+            </div>
+        </section>
+
+    </div>
+
+    <!-- PIE DE PÁGINA -->
+    <footer>
+        <div class="footer-container">
+            <div class="footer-grid">
+                <div class="footer-col footer-brand">
+                    <div class="footer-box">
+                        <span class="window-dots" aria-hidden="true">
+                            <i class="dot red"></i>
+                            <i class="dot orange"></i>
+                            <i class="dot lime"></i>
+                        </span>
+                        <h4>raíz viva</h4>
+                    </div>
+                    <p>Un espacio editorial para acercarnos a la cultura y al patrimonio de los pueblos indígenas de México, sin reducir su diversidad a una sola historia.</p>
+                    <div class="footer-quote">
+                        <strong>Raíz-Chii-Kawa • Sección oficial de noticias y memoria viva.</strong>
+                    </div>
+                </div>
+
+                <div class="footer-col">
+                    <span class="footer-tag tag-orange">01 // EXPLORAR ARCHIVO</span>
+                    <div class="footer-links">
+                        <a href="index.html#gastronomia">Gastronomía</a>
+                        <a href="index.html#pueblos">Pueblos indígenas</a>
+                        <a href="index.html#economia">Economía</a>
+                        <a href="index.html#pueblos">Diversidad lingüística</a>
+                        <a href="index.html#festividades">Festividades</a>
+                        <a href="index.html#territorios">Territorios</a>
+                        <a href="index.html#textiles">Diversidad cultural</a>
+                    </div>
+                </div>
+
+                <div class="footer-col">
+                    <span class="footer-tag tag-lime">02 // HERRAMIENTAS VIVAS</span>
+                    <ul class="footer-meta-list">
+                        <li><span class="meta-dot b-orange"></span> Asistente editorial: <strong>Vivian IA</strong></li>
+                        <li><span class="meta-dot b-blue"></span> Traductor: <strong>6 Lenguas Originarias</strong></li>
+                        <li><span class="meta-dot b-lime"></span> Audio: <strong>Memoria Sonora Pod</strong></li>
+                    </ul>
+                    <div class="footer-actions">
+                        <a href="index.html" class="footer-btn-v">← Volver a Raíz Viva</a>
+                        <a href="#" class="footer-btn-top">↑ Subir</a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="footer-bottom">
+                <span>ARCHIVO CULTURAL • MÉXICO</span>
+                <span>RAÍZ-CHII-KAWA • NOTICIAS 2026</span>
+            </div>
+        </div>
+    </footer>
+
+    <!-- ================= CHAT FLOTANTE DE VIVIAN ================= -->
+    <button id="chat-flotante-btn" onclick="toggleChat()" title="Hablar con Vivian">
+        <img src="img/V1.png" alt="Vivian IA" class="vivian-btn-img">
+    </button>
+
+    <div id="ventana-chat" class="ventana-chat-oculta">
+        <div class="header-chat">
+            <div class="chat-title-group">
+                <img src="img/V1.png" alt="" class="vivian-avatar-mini" aria-hidden="true">
+                <span class="dot lime"></span>
+                <span>VIVIAN // ASISTENTE IA</span>
+            </div>
+            <button class="cerrar-btn" onclick="toggleChat()">✕</button>
+        </div>
+
+        <div class="cuerpo-chat">
+            <div id="respuestas-historial" class="mensajes-container">
+                <div class="mensaje-ia-con-avatar" style="margin-bottom: 12px;">
+                    <img src="img/V1.png" alt="Vivian" class="vivian-avatar-mini">
+                    <p class="mensaje-ia">¡Hola! Soy Vivian, tu asistente editorial en Raíz-Chii-Kawa. ¿Sobre qué noticia o hallazgo quieres conversar hoy?</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="footer-chat">
+            <textarea id="prompt-ia" placeholder="Escribe tu consulta..."></textarea>
+            <button id="btn-enviar" onclick="enviarAVivian()">ENVIAR</button>
+        </div>
+    </div>
+
+    <!-- ================= TRADUCTOR FLOTANTE DE LENGUAS ORIGINARIAS ================= -->
+    <button id="traductor-flotante-btn" onclick="toggleTraductor()" title="Traductor de Lenguas Indígenas">
+        <img src="img/CHT.png" alt="Traductor de lenguas" class="traductor-btn-img">
+    </button>
+
+    <div id="ventana-traductor" class="ventana-chat-oculta">
+        <div class="header-traductor">
+            <div class="chat-title-group">
+                <img src="img/CHT.png" alt="" class="traductor-avatar-mini" aria-hidden="true">
+                <span class="dot orange"></span>
+                <span>LENGUAS VIVAS // TRADUCTOR</span>
+            </div>
+            <button class="cerrar-btn" onclick="toggleTraductor()">✕</button>
+        </div>
+
+        <div class="cuerpo-traductor">
+            <div class="traductor-controles">
+                <select id="lengua-destino" class="select-editorial">
+                    <option value="Náhuatl">Náhuatl</option>
+                    <option value="Maya yucateco">Maya yucateco</option>
+                    <option value="Otomí (Hñähñu)">Otomí (Hñähñu)</option>
+                    <option value="Zapoteco">Zapoteco</option>
+                    <option value="Mixteco">Mixteco</option>
+                    <option value="Tsotsil">Tsotsil</option>
+                </select>
+
+                <select id="direccion-traduccion" class="select-editorial">
+                    <option value="es-ind">Español → Lengua</option>
+                    <option value="ind-es">Lengua → Español</option>
+                </select>
+            </div>
+
+            <textarea id="texto-traducir" maxlength="180" placeholder="Escribe una palabra o frase corta..."></textarea>
+
+            <button id="btn-traducir" onclick="traducirLengua()">TRADUCIR</button>
+
+            <div id="resultado-traduccion" class="caja-resultado-traduccion traductor-respuesta-box">
+                <img src="img/CHT.png" alt="Traductor" class="traductor-avatar-mini">
+                <span id="texto-resultado-traduccion">Selecciona una lengua originaria y escribe una frase para traducir.</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= REPRODUCTOR POD DE AUDIO CULTURAL ================= -->
+    <aside class="raiz-pod" id="raiz-pod" aria-label="Reproductor de audio cultural">
+        <div class="pod-header">
+            <span class="pod-badge">AUDIO // MEMORIA SONORA</span>
+            <div class="pod-header-actions">
+                <span class="pod-status" id="pod-estado">LISTO</span>
+                <button type="button" class="pod-mini-btn" onclick="togglePlaylist()" title="Ver lista de pistas">☰</button>
+                <button type="button" class="pod-mini-btn" onclick="toggleMinimizarPod()" title="Minimizar / Expandir">—</button>
+            </div>
+        </div>
+
+        <div class="pod-body" id="pod-body">
+            <div class="lcd-screen">
+                <div class="lcd-top-row">
+                    <div class="lcd-cover-wrap">
+                        <img src="img/IAR.png" alt="Carátula Raíz Viva" class="lcd-cover">
+                    </div>
+                    <div class="lcd-track-info">
+                        <div id="winamp-cancion" class="lcd-title">ESPERANDO PISTA...</div>
+                        <div class="lcd-artist">RAÍZ VIVA • CULTURA</div>
+                    </div>
+                    <div class="lcd-eq" aria-hidden="true">
+                        <span class="eq-col c1"></span>
+                        <span class="eq-col c2"></span>
+                        <span class="eq-col c3"></span>
+                        <span class="eq-col c4"></span>
+                        <span class="eq-col c5"></span>
+                        <span class="eq-col c6"></span>
+                    </div>
+                </div>
+
+                <div class="lcd-progress-row">
+                    <div class="lcd-track-line" id="lcd-track-line" title="Haz clic para adelantar o retroceder">
+                        <div class="winamp-seek-bar lcd-fill"></div>
+                        <span class="lcd-thumb"></span>
+                    </div>
+                </div>
+
+                <div class="lcd-time-row">
+                    <span id="winamp-tiempo">00:00</span>
+                    <span id="pod-track-num">01 / 09</span>
+                    <span id="winamp-duracion">--:--</span>
+                </div>
+            </div>
+
+            <div class="pod-controls-row">
+                <div class="speaker-grille" aria-hidden="true"></div>
+
+                <div class="pod-btn-group">
+                    <button type="button" id="btn-shuffle" onclick="toggleAleatorio()" title="Modo aleatorio">🔀</button>
+                    <button type="button" onclick="controlarReproductor('prev')" title="Anterior">⏮</button>
+                    <button type="button" class="btn-main" id="btn-play-pause" onclick="controlarReproductor('play')" title="Reproducir / Pausar">▶</button>
+                    <button type="button" onclick="controlarReproductor('next')" title="Siguiente">⏭</button>
+                    <button type="button" onclick="controlarReproductor('stop')" title="Detener">⏹</button>
+                </div>
+
+                <div class="pod-vol-wrap" title="Volumen">
+                    <span class="vol-icon">🔊</span>
+                    <input type="range" id="pod-volumen" min="0" max="1" step="0.05" value="0.85" aria-label="Control de volumen">
+                </div>
+            </div>
+
+            <div class="pod-playlist pod-oculto" id="pod-playlist">
+                <div class="playlist-titulo">LISTA DE REPRODUCCIÓN</div>
+                <ul id="lista-pistas-ui"></ul>
+            </div>
+        </div>
+
+        <div id="youtube-player-container" style="display:none;"></div>
+    </aside>
+
+    <!-- MODAL 1: REGISTRO DE USUARIO (colección: usuarios) -->
+    <div id="modal-registro-usuario" class="modal-overlay modal-oculto" onclick="cerrarModalFondoGenerico(event, 'modal-registro-usuario')">
+        <div class="modal-ventana">
+            <div class="modal-header">
+                <div class="chat-title-group">
+                    <span class="window-dots">
+                        <i class="dot red"></i>
+                        <i class="dot orange"></i>
+                        <i class="dot lime"></i>
+                    </span>
+                    <span>☆ REGISTRO DE USUARIO // RAÍZ VIVA</span>
+                </div>
+                <button type="button" class="cerrar-btn" onclick="cerrarModalPorId('modal-registro-usuario')">✕</button>
+            </div>
+
+            <form id="form-registro-usuario" class="modal-cuerpo form-noticia-grid" onsubmit="registrarUsuario(event)">
+                <p class="section-intro" style="margin-bottom: 0.4rem;">
+                    Regístrate para agregar un <strong>Evento</strong>, <strong>Producto</strong> o <strong>Publicación</strong>.
+                </p>
+
+                <label class="campo-form">
+                    <span>Nombre</span>
+                    <input type="text" id="usuario-nombre" required maxlength="80" placeholder="Ej. Sofía Ramírez">
+                </label>
+
+                <div class="fila-dos-campos">
+                    <label class="campo-form">
+                        <span>Correo electrónico</span>
+                        <input type="email" id="usuario-correo" required maxlength="120" placeholder="correo@ejemplo.com">
+                    </label>
+
+                    <label class="campo-form">
+                        <span>Contraseña</span>
+                        <input type="password" id="usuario-password" required minlength="4" maxlength="100" placeholder="••••••••">
+                    </label>
+                </div>
+
+                <p id="estado-registro-usuario" class="estado-form-noticia" aria-live="polite"></p>
+
+                <div class="modal-footer-acciones">
+                    <button type="button" class="btn btn-secundario" onclick="cerrarModalPorId('modal-registro-usuario')">Cancelar</button>
+                    <button type="submit" id="btn-registrar-usuario" class="btn">Registrarme</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL INICIAR SESIÓN (colección: usuarios) -->
+    <div id="modal-login-usuario" class="modal-overlay modal-oculto" onclick="cerrarModalFondoGenerico(event, 'modal-login-usuario')">
+        <div class="modal-ventana">
+            <div class="modal-header">
+                <div class="chat-title-group">
+                    <span class="window-dots">
+                        <i class="dot red"></i>
+                        <i class="dot orange"></i>
+                        <i class="dot lime"></i>
+                    </span>
+                    <span>INICIAR SESIÓN // RAÍZ VIVA</span>
+                </div>
+                <button type="button" class="cerrar-btn" onclick="cerrarModalPorId('modal-login-usuario')">✕</button>
+            </div>
+
+            <form id="form-login-usuario" class="modal-cuerpo form-noticia-grid" onsubmit="iniciarSesionUsuario(event)">
+                <p class="section-intro" style="margin-bottom: 0.4rem;">
+                    Inicia sesión con tu cuenta registrada para publicar un <strong>Evento</strong>, <strong>Producto</strong> o <strong>Publicación</strong>.
+                </p>
+
+                <label class="campo-form">
+                    <span>Correo electrónico</span>
+                    <input type="email" id="login-correo" required maxlength="120" placeholder="correo@ejemplo.com">
+                </label>
+
+                <label class="campo-form">
+                    <span>Contraseña</span>
+                    <input type="password" id="login-password" required maxlength="100" placeholder="••••••••">
+                </label>
+
+                <p id="estado-login-usuario" class="estado-form-noticia" aria-live="polite"></p>
+
+                <div class="modal-footer-acciones">
+                    <button type="button" class="btn btn-secundario" onclick="cerrarModalPorId('modal-login-usuario')">Cancelar</button>
+                    <button type="submit" id="btn-login-usuario" class="btn">Entrar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL 2: CREAR PUBLICACIÓN, PRODUCTO O EVENTO -->
+    <div id="modal-crear-contenido" class="modal-overlay modal-oculto" onclick="cerrarModalFondoGenerico(event, 'modal-crear-contenido')">
+        <div class="modal-ventana">
+            <div class="modal-header">
+                <div class="chat-title-group">
+                    <span class="window-dots">
+                        <i class="dot red"></i>
+                        <i class="dot orange"></i>
+                        <i class="dot lime"></i>
+                    </span>
+                    <span>NUEVO REGISTRO // RAÍZ VIVA</span>
+                </div>
+                <button type="button" class="cerrar-btn" onclick="cerrarModalPorId('modal-crear-contenido')">✕</button>
+            </div>
+
+            <form id="form-crear-contenido" class="modal-cuerpo form-noticia-grid" onsubmit="guardarContenidoEnBD(event)">
+                <div class="fila-dos-campos">
+                    <label class="campo-form">
+                        <span>Tipo</span>
+                        <select id="contenido-tipo" required onchange="ajustarCamposPorTipo()">
+                            <option value="publicacion">Publicación</option>
+                            <option value="producto">Producto</option>
+                            <option value="evento">Evento</option>
+                        </select>
+                    </label>
+
+                    <label class="campo-form" id="grupo-campo-a">
+                        <span id="etiqueta-campo-a">Categoría</span>
+                        <input type="text" id="contenido-campo-a" required maxlength="120" placeholder="Ej. Identidad y Arte Textil">
+                    </label>
+                </div>
+
+                <label class="campo-form">
+                    <span id="etiqueta-titulo-nombre">Título</span>
+                    <input type="text" id="contenido-titulo" required maxlength="160" placeholder="Título de la publicación o evento / Nombre del producto">
+                </label>
+
+                <div class="fila-dos-campos" id="fila-campos-b">
+                    <label class="campo-form" id="grupo-campo-b1">
+                        <span id="etiqueta-campo-b1">Comunidad</span>
+                        <input type="text" id="contenido-campo-b1" maxlength="120" placeholder="Ej. Guadalupe Yancuitlalpan (Gualupita)">
+                    </label>
+
+                    <label class="campo-form" id="grupo-campo-b2">
+                        <span id="etiqueta-campo-b2">Autor (nombre)</span>
+                        <input type="text" id="contenido-campo-b2" maxlength="120" placeholder="Se llena con tu usuario si lo dejas vacío">
+                    </label>
+                </div>
+
+                <div class="fila-dos-campos" id="fila-campos-c" style="display: none;">
+                    <label class="campo-form" id="grupo-campo-c1">
+                        <span id="etiqueta-campo-c1">Fecha del evento</span>
+                        <input type="date" id="contenido-campo-c1">
+                    </label>
+
+                    <label class="campo-form" id="grupo-campo-c2">
+                        <span id="etiqueta-campo-c2">¿Es gratuito?</span>
+                        <select id="contenido-campo-c2">
+                            <option value="true">Sí (Gratuito)</option>
+                            <option value="false">No</option>
+                        </select>
+                    </label>
+                </div>
+
+                <label class="campo-form">
+                    <span>Fotografía (opcional)</span>
+                    <input type="file" id="contenido-imagen" accept="image/*" onchange="previsualizarImagen(event)">
+                    <div id="preview-imagen-wrap" style="display: none; margin-top: 6px;">
+                        <img id="preview-imagen-contenido" src="" alt="Vista previa" style="max-height: 140px; width: auto; border: 2px solid #1e191a; box-shadow: 3px 3px 0px #1e191a;">
+                    </div>
+                </label>
+
+                <label class="campo-form">
+                    <span id="etiqueta-contenido-desc">Contenido</span>
+                    <textarea id="contenido-texto" rows="4" required maxlength="1500" placeholder="Escribe el contenido, descripción o detalle..."></textarea>
+                </label>
+
+                <p id="estado-crear-contenido" class="estado-form-noticia" aria-live="polite"></p>
+
+                <div class="modal-footer-acciones">
+                    <button type="button" class="btn btn-secundario" onclick="cerrarModalPorId('modal-crear-contenido')">Cancelar</button>
+                    <button type="submit" id="btn-guardar-contenido" class="btn">Publicar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="Jv.js"></script>
+</body>
+</html>
