@@ -62,7 +62,7 @@ async function enviarAVivian() {
     filaIa.style.marginBottom = '12px';
 
     const avatarIa = document.createElement('img');
-    avatarIa.src = 'img/V1.png';
+    avatarIa.src = '/assets/images/V1.png';
     avatarIa.alt = 'Vivian';
     avatarIa.className = 'vivian-avatar-mini';
 
@@ -102,7 +102,7 @@ async function enviarAVivian() {
 
     } catch (error) {
         console.error("Error:", error);
-        preparandoMsg.textContent = `❌ Error al conectar con Vivian (${error.message}). Revisa si ngrok o Ollama siguen activos en la Raspberry Pi.`;
+        preparandoMsg.textContent = `❌ Error al conectar con Vivian (${error.message}). Intenta nuevamente en unos momentos.`;
     } finally {
         input.disabled = false;
         botonEnviar.disabled = false;
@@ -190,20 +190,20 @@ if (textoTraducirEl) {
     });
 }
 
-// ================= REPRODUCTOR POD (AUDIO LOCAL EN Can/) =================
+// ================= REPRODUCTOR POD (AUDIO LOCAL EN /assets/audio/) =================
 const PISTAS_CULTURALES = [
   {
-    src: 'Can/Joji - Last of a Dying Breed (Visualizer) [85UJ8Rvfj9g].mp3',
+    src: '/assets/audio/Joji - Last of a Dying Breed (Visualizer) [85UJ8Rvfj9g].mp3',
     titulo: 'LAST OF A DYING BREED',
     artista: 'JOJI • RAÍZ VIVA'
   },
   {
-    src: 'Can/Motion Picture Soundtrack - Cigarettes After Sex [madTVO1Bons].mp3',
+    src: '/assets/audio/Motion Picture Soundtrack - Cigarettes After Sex [madTVO1Bons].mp3',
     titulo: 'MOTION PICTURE SOUNDTRACK',
     artista: 'CIGARETTES AFTER SEX'
   },
   {
-    src: 'Can/Stop Waiting - Cigarettes After Sex [8XjYw8Wuv6Q].mp3',
+    src: '/assets/audio/Stop Waiting - Cigarettes After Sex [8XjYw8Wuv6Q].mp3',
     titulo: 'STOP WAITING',
     artista: 'CIGARETTES AFTER SEX'
   }
@@ -944,7 +944,7 @@ function crearTarjetaDesdeMongo(doc, tipo) {
     let meta = '';
     let resumen = '';
     let detalle = '';
-    let imagen = 'img/pinturas-tianguistenco.jpg';
+    let imagen = '/assets/images/pinturas-tianguistenco.jpg';
     let catInfo = categoriasFiltro.tradicion;
 
     if (tipo === 'evento') {
@@ -953,7 +953,7 @@ function crearTarjetaDesdeMongo(doc, tipo) {
         meta = `${doc.comunidad || 'Comunidad'} • ${doc.tipo_evento || 'Evento'} • ${doc.horario_texto || fechaTxt}`.trim();
         resumen = doc.descripcion || '';
         detalle = `${doc.descripcion || ''} ${doc.es_gratuito ? '(Entrada gratuita)' : ''}`.trim();
-        imagen = doc.imagen || 'img/chichen.jpg';
+        imagen = doc.imagen || '/assets/images/chichen.jpg';
         catInfo = categoriasFiltro.tradicion;
     } else if (tipo === 'producto') {
         titulo = doc.nombre || 'Producto artesanal';
@@ -961,14 +961,14 @@ function crearTarjetaDesdeMongo(doc, tipo) {
         meta = `${doc.vendedor_nombre || 'Taller local'} • ${precioFmt}`.trim();
         resumen = doc.descripcion || '';
         detalle = `${doc.descripcion || ''} — Disponible: ${doc.disponible === false ? 'No' : 'Sí'}`;
-        imagen = doc.imagen || 'img/milpa-comunidad.jpg';
+        imagen = doc.imagen || '/assets/images/milpa-comunidad.jpg';
         catInfo = categoriasFiltro.hallazgo;
     } else {
         titulo = doc.titulo || 'Publicación';
         meta = `${doc.comunidad || 'Comunidad'} • ${doc.categoria || 'Publicación'} • Por ${doc.autor_nombre || 'Raíz Viva'}`;
         resumen = (doc.contenido || '').slice(0, 190) + ((doc.contenido || '').length > 190 ? '...' : '');
         detalle = doc.contenido || '';
-        imagen = doc.imagen || 'img/lenguas-orales.jpg';
+        imagen = doc.imagen || '/assets/images/lenguas-orales.jpg';
         catInfo = categoriasFiltro.lengua;
     }
 

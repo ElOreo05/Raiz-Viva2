@@ -3,46 +3,193 @@ const mongoose = require('mongoose');
 const cors = require('cors');
 const fs = require('fs');
 const path = require('path');
+const crypto = require('node:crypto');
 require('dotenv').config();
 
+// Required environment variables
+const REQUIRED_ENV = [
+  'MONGODB_URI',
+  'OLLAMA_API_URL'
+];
+
+const missingEnv = REQUIRED_ENV.filter(
+  name => !process.env[name]?.trim()
+);
+
+if (missingEnv.length > 0) {
+  console.error(
+    'Missing environment variables:',
+    missingEnv.join(', ')
+  );
+
+  process.exit(1);
+}
+
 const app = express();
+
+// Basic security configuration
+app.disable('x-powered-by');
+
+// Request processing
 app.use(cors());
 app.use(express.json({ limit: '5mb' }));
 
-// Sirve toda la carpeta P1 (HTML, CSS, JS, img/ y Can/)
-app.use(express.static(__dirname));
+// Public directory configuration
+const PUBLIC_DIR = path.join(__dirname, 'public');
 
-// Crea automáticamente la carpeta img/uploads si aún no existe
-const UPLOAD_DIR = path.join(__dirname, 'img', 'uploads');
+// Serve public resources only
+app.use(express.static(PUBLIC_DIR, {
+  dotfiles: 'deny',
+  index: 'index.html',
+  redirect: false
+}));
+
+// Runtime storage configuration
+const STORAGE_DIR = path.join(__dirname, 'storage');
+const UPLOAD_DIR = path.join(STORAGE_DIR, 'uploads');
+
+// Create runtime directories
 fs.mkdirSync(UPLOAD_DIR, { recursive: true });
 
-// Convierte una cadena Base64 en archivo físico dentro de img/uploads/ y devuelve su ruta corta
+// Allowed upload filenames
+const UPLOAD_FILENAME_PATTERN =
+  /^\d+-(pub|prod|ev|img)-\d+\.(jpg|jpeg|png|webp|gif)$/i;
+// Upload security limits
+const MAX_IMAGE_SIZE = 2 * 1024 * 1024;
+
+const ALLOWED_IMAGE_PREFIXES = new Set([
+  'img',
+  'pub',
+  'prod',
+  'ev'
+]);
+// Validate upload filename
+function isValidUploadFilename(filename) {
+  return typeof filename === 'string' &&
+    UPLOAD_FILENAME_PATTERN.test(filename);
+}
+// Serve uploaded images through a controlled route
+app.get('/img/uploads/:filename', (req, res) => {
+  const { filename } = req.params;
+
+  if (!isValidUploadFilename(filename)) {
+    return res.sendStatus(404);
+  }
+
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+
+  res.sendFile(filename, {
+    root: UPLOAD_DIR,
+    dotfiles: 'deny'
+  }, (err) => {
+    if (err && !res.headersSent) {
+      res.sendStatus(404);
+    }
+  });
+});
+
+
+// Validate and store an uploaded JPEG image
 function guardarImagenBase64(dataUrl, prefijo = 'img') {
-  if (!dataUrl || typeof dataUrl !== 'string') return '';
-  if (!dataUrl.startsWith('data:image/')) return dataUrl;
+  if (dataUrl === undefined || dataUrl === null || dataUrl === '') {
+    return '';
+  }
 
-  const match = dataUrl.match(/^data:image\/([a-zA-Z0-9+]+);base64,(.+)$/);
-  if (!match) return '';
+  if (typeof dataUrl !== 'string') {
+    throw new Error('Formato de imagen no válido.');
+  }
 
-  const ext = match[1] === 'jpeg' ? 'jpg' : match[1].toLowerCase();
-  const buffer = Buffer.from(match[2], 'base64');
-  const nombreArchivo = `${Date.now()}-${prefijo}-${Math.round(Math.random() * 1e6)}.${ext}`;
-  const rutaCompleta = path.join(UPLOAD_DIR, nombreArchivo);
+  if (!ALLOWED_IMAGE_PREFIXES.has(prefijo)) {
+    throw new Error('Prefijo de imagen no permitido.');
+  }
 
-  fs.writeFileSync(rutaCompleta, buffer);
+  const match = dataUrl.match(
+    /^data:image\/jpeg;base64,([A-Za-z0-9+/]+={0,2})$/
+  );
+
+  if (!match) {
+    throw new Error('Solo se permiten imágenes JPEG.');
+  }
+
+  const buffer = Buffer.from(match[1], 'base64');
+
+  if (buffer.length > MAX_IMAGE_SIZE) {
+    throw new Error('La imagen supera el tamaño permitido.');
+  }
+
+  // Verify basic JPEG signature
+  if (
+    buffer.length < 5 ||
+    buffer[0] !== 0xFF ||
+    buffer[1] !== 0xD8 ||
+    buffer[2] !== 0xFF ||
+    buffer[buffer.length - 2] !== 0xFF ||
+    buffer[buffer.length - 1] !== 0xD9
+  ) {
+    throw new Error('El archivo no parece ser una imagen JPEG.');
+  }
+
+  // Generate a server-controlled filename
+  const identificador = crypto.randomInt(0, 1000000000000);
+
+  const nombreArchivo =
+    `${Date.now()}-${prefijo}-${identificador}.jpg`;
+
+  const rutaCompleta = path.join(
+    UPLOAD_DIR,
+    nombreArchivo
+  );
+
+  // Prevent accidental file overwriting
+  fs.writeFileSync(rutaCompleta, buffer, {
+    flag: 'wx',
+    mode: 0o600
+  });
+
   return `img/uploads/${nombreArchivo}`;
 }
 
-// Borra un archivo local en img/uploads/ si existe
+
+// Safely remove a locally stored image
 function eliminarArchivoLocal(rutaRelativa) {
-  if (!rutaRelativa || typeof rutaRelativa !== 'string') return;
-  if (!rutaRelativa.startsWith('img/uploads/')) return;
-  const rutaCompleta = path.join(__dirname, rutaRelativa);
-  if (fs.existsSync(rutaCompleta)) {
-    try {
-      fs.unlinkSync(rutaCompleta);
-    } catch (e) {
-      console.warn('No se pudo borrar archivo local:', e.message);
+  if (typeof rutaRelativa !== 'string') {
+    return;
+  }
+
+  const prefijoRuta = 'img/uploads/';
+
+  if (!rutaRelativa.startsWith(prefijoRuta)) {
+    return;
+  }
+
+  const nombreArchivo = rutaRelativa.slice(
+    prefijoRuta.length
+  );
+
+  if (!isValidUploadFilename(nombreArchivo)) {
+    return;
+  }
+
+  const rutaCompleta = path.join(
+    UPLOAD_DIR,
+    nombreArchivo
+  );
+
+  try {
+    const stats = fs.lstatSync(rutaCompleta);
+
+    if (!stats.isFile() || stats.isSymbolicLink()) {
+      return;
+    }
+
+    fs.unlinkSync(rutaCompleta);
+
+  } catch (error) {
+    if (error.code !== 'ENOENT') {
+      console.warn(
+        'No se pudo eliminar la imagen local:',
+        error.code
+      );
     }
   }
 }
@@ -257,9 +404,13 @@ app.put('/api/publicaciones/:id', async (req, res) => {
     if (!actual) return res.status(404).json({ error: 'Publicación no encontrada.' });
 
     const { titulo, categoria, comunidad, autor_nombre, contenido, imagen } = req.body;
-    let rutaImagen = actual.imagen || '';
-    if (imagen && imagen.startsWith('data:image/')) {
-      eliminarArchivoLocal(actual.imagen);
+    const imagenAnterior = actual.imagen || '';
+    let rutaImagen = imagenAnterior;
+
+    if (
+      typeof imagen === 'string' &&
+      imagen.startsWith('data:image/')
+    ) {
       rutaImagen = guardarImagenBase64(imagen, 'pub');
     }
 
@@ -278,7 +429,19 @@ app.put('/api/publicaciones/:id', async (req, res) => {
       { new: true }
     );
 
+    if (!actualizado) {
+      return res.status(404).json({
+        error: 'Publicación no encontrada.'
+      });
+    }
+
+    // Remove the previous image only after a successful update
+    if (rutaImagen !== imagenAnterior) {
+      eliminarArchivoLocal(imagenAnterior);
+    }
+
     res.json({ documento: actualizado });
+
   } catch (err) {
     console.error('Error en PUT /api/publicaciones:', err);
     res.status(500).json({ error: 'Error al actualizar publicación.' });
@@ -291,9 +454,9 @@ app.put('/api/productos/:id', async (req, res) => {
     if (!actual) return res.status(404).json({ error: 'Producto no encontrado.' });
 
     const { vendedor_nombre, nombre, descripcion, precio, disponible, imagen } = req.body;
-    let rutaImagen = actual.imagen || '';
-    if (imagen && imagen.startsWith('data:image/')) {
-      eliminarArchivoLocal(actual.imagen);
+    const imagenAnterior = actual.imagen || '';
+    let rutaImagen = imagenAnterior;
+    if (typeof imagen === 'string' && imagen.startsWith('data:image/')) {
       rutaImagen = guardarImagenBase64(imagen, 'prod');
     }
 
@@ -312,6 +475,14 @@ app.put('/api/productos/:id', async (req, res) => {
       { new: true }
     );
 
+    if (!actualizado) {
+      return res.status(404).json({ error: 'Producto no encontrado.' });
+    }
+
+    if (rutaImagen !== imagenAnterior) {
+      eliminarArchivoLocal(imagenAnterior);
+    }
+
     res.json({ documento: actualizado });
   } catch (err) {
     console.error('Error en PUT /api/productos:', err);
@@ -325,9 +496,9 @@ app.put('/api/eventos/:id', async (req, res) => {
     if (!actual) return res.status(404).json({ error: 'Evento no encontrado.' });
 
     const { titulo, comunidad, tipo_evento, descripcion, fecha_evento, horario_texto, es_gratuito, imagen } = req.body;
-    let rutaImagen = actual.imagen || '';
-    if (imagen && imagen.startsWith('data:image/')) {
-      eliminarArchivoLocal(actual.imagen);
+    const imagenAnterior = actual.imagen || '';
+    let rutaImagen = imagenAnterior;
+    if (typeof imagen === 'string' && imagen.startsWith('data:image/')) {
       rutaImagen = guardarImagenBase64(imagen, 'ev');
     }
 
@@ -347,6 +518,14 @@ app.put('/api/eventos/:id', async (req, res) => {
       },
       { new: true }
     );
+
+    if (!actualizado) {
+      return res.status(404).json({ error: 'Evento no encontrado.' });
+    }
+
+    if (rutaImagen !== imagenAnterior) {
+      eliminarArchivoLocal(imagenAnterior);
+    }
 
     res.json({ documento: actualizado });
   } catch (err) {
@@ -393,34 +572,107 @@ app.delete('/api/eventos/:id', async (req, res) => {
   }
 });
 
-// ================= PROXY HACIA VIVIAN (RASPBERRY PI VÍA NGROK) =================
-const OLLAMA_NGROK_URL = 'https://dreamy-surreal-spleen.ngrok-free.dev/api/generate';
+// ==================== PROXY HACIA VIVIAN (CLOUDFLARE ACCESS) ====================
 
+// ==================== PROXY HACIA VIVIAN (CLOUDFLARE ACCESS) ====================
+
+const OLLAMA_API_URL = process.env.OLLAMA_API_URL;
+
+const CF_ACCESS_CLIENT_ID = process.env.CF_ACCESS_CLIENT_ID;
+const CF_ACCESS_CLIENT_SECRET = process.env.CF_ACCESS_CLIENT_SECRET;
+
+const OLLAMA_TIMEOUT_MS = Number(
+  process.env.OLLAMA_TIMEOUT_MS || 120000
+);
+
+// Validar configuracion de Vivian
+if (
+  !CF_ACCESS_CLIENT_ID?.trim() ||
+  !CF_ACCESS_CLIENT_SECRET?.trim()
+) {
+  throw new Error('Faltan las credenciales de Cloudflare Access.');
+}
+
+if (
+  !Number.isSafeInteger(OLLAMA_TIMEOUT_MS) ||
+  OLLAMA_TIMEOUT_MS <= 0 ||
+  OLLAMA_TIMEOUT_MS > 300000
+) {
+  throw new Error('OLLAMA_TIMEOUT_MS no es valido.');
+}
+
+// Verificar destino autorizado
+const ollamaUrl = new URL(OLLAMA_API_URL);
+
+if (
+  ollamaUrl.origin !== 'https://ollama.amkiwi.com' ||
+  ollamaUrl.pathname !== '/api/generate'
+) {
+  throw new Error('OLLAMA_API_URL no esta autorizada.');
+}
+
+// Endpoint de Vivian
 app.post('/api/vivian', async (req, res) => {
   try {
-    const response = await fetch(OLLAMA_NGROK_URL, {
+    const response = await fetch(OLLAMA_API_URL, {
       method: 'POST',
+
       headers: {
         'Content-Type': 'application/json',
-        'ngrok-skip-browser-warning': 'true'
+        'CF-Access-Client-Id': CF_ACCESS_CLIENT_ID,
+        'CF-Access-Client-Secret': CF_ACCESS_CLIENT_SECRET
       },
-      body: JSON.stringify(req.body)
+
+      body: JSON.stringify({
+        ...req.body,
+        stream: false
+      }),
+
+      redirect: 'error',
+
+      signal: AbortSignal.timeout(OLLAMA_TIMEOUT_MS)
     });
 
     if (!response.ok) {
-      const detalle = await response.text();
-      return res.status(response.status).json({ error: `Ollama/ngrok respondió ${response.status}`, detalle });
+      console.error(
+        '[Vivian] Error HTTP:',
+        response.status
+      );
+
+      return res.status(502).json({
+        error: 'Vivian no pudo procesar la solicitud.'
+      });
     }
 
     const data = await response.json();
-    res.json(data);
+
+    return res.json(data);
+
   } catch (err) {
-    console.error('Error conectando con Ollama vía ngrok:', err);
-    res.status(502).json({ error: 'No se pudo conectar con Vivian en la Raspberry Pi.' });
+
+    if (err.name === 'TimeoutError' || err.name === 'AbortError') {
+      console.error('[Vivian] Tiempo de espera agotado.');
+
+      return res.status(504).json({
+        error: 'Vivian tardo demasiado en responder.'
+      });
+    }
+
+    console.error('[Vivian] Error de conexion:', err.name);
+
+    return res.status(502).json({
+      error: 'No se pudo conectar con Vivian.'
+    });
   }
 });
 
-const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => {
-  console.log(`Servidor listo en: http://localhost:${PORT}`);
+
+
+// Server configuration
+const PORT = Number(process.env.PORT || 3000);
+const HOST = process.env.HOST || '127.0.0.1';
+
+// Start HTTP server
+app.listen(PORT, HOST, () => {
+  console.log(`Servidor listo en: http://${HOST}:${PORT}`);
 });

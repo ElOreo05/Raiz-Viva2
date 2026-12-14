@@ -1,2 +1,44 @@
-﻿node_modules/
+﻿
+# ==========================================
+# RAIZ VIVA - Git exclusion rules
+# ==========================================
+
+# Dependencies
+node_modules/
+
+# Environment variables and secrets
 .env
+.env.*
+!.env.example
+
+# Private keys and certificates
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Runtime storage
+/storage/uploads/
+/storage/logs/
+
+# Logs
+*.log
+npm-debug.log*
+
+# Build and test output
+dist/
+build/
+coverage/
+
+# Operating system files
+.DS_Store
+Thumbs.db
+
+# Temporary files
+*.tmp
+*.bak
+*.swp
+
+# Local IDE configuration
+.vscode/
+.idea/
