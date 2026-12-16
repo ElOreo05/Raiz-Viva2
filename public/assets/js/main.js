@@ -190,7 +190,7 @@ if (textoTraducirEl) {
     });
 }
 
-// ================= REPRODUCTOR POD (AUDIO LOCAL EN /assets/audio/) =================
+// AUDIO LOCAL
 const PISTAS_CULTURALES = [
   {
     src: '/assets/audio/Joji - Last of a Dying Breed (Visualizer) [85UJ8Rvfj9g].mp3',
@@ -396,7 +396,7 @@ audioPod.addEventListener('error', () => {
 
 pintarInfoPista();
 
-// ================= ARRASTRAR REPRODUCTOR POD POR LA PANTALLA =================
+// FUNCION DE ARRASTRE DEL REPRODUCTOR
 (function habilitarArrastrePod() {
     const pod = document.querySelector('.raiz-pod');
     const manija = document.querySelector('.pod-header');
@@ -447,7 +447,7 @@ pintarInfoPista();
     manija.addEventListener('pointercancel', detenerArrastre);
 })();
 
-// ================= LÓGICA DE MODAL PARA TARJETAS =================
+// LOGICA DE LAS TARJETAS 
 const FICHAS_EDITORIALES = {
     "Entre montañas y milpas": {
         categoria: "01 // PUEBLOS INDÍGENAS",
@@ -581,7 +581,7 @@ document.addEventListener('keydown', (e) => {
 
 inicializarModalesTarjetas();
 
-// ================= FUNCIONES DE NOTICIAS (RAÍZ-CHII-KAWA) =================
+// FUNCIONES DE NOTICIAS
 function alternarNoticia(boton) {
     const tarjeta = boton.closest('.news-horizontal-card');
     if (!tarjeta) return;
@@ -614,7 +614,7 @@ function consultarNotaAVivian(tema) {
     }
 }
 
-// ================= IMAGEN (VISTA PREVIA + COMPRESIÓN) =================
+// VISTA PREVIA DE IMAGEN ANTES DE SUBIR
 let imagenBase64Actual = '';
 
 function previsualizarImagen(event) {
@@ -664,6 +664,8 @@ function limpiarPreviewImagen() {
 // ================= SESIÓN + REGISTRO + PUBLICACIONES / PRODUCTOS / EVENTOS =================
 const CLAVE_SESION_ACTUAL = 'raiz_viva_sesion_activa';
 let tipoPendienteTrasSesion = 'publicacion';
+let origenTrasSesion = 'crear'; // 'crear' o 'comentario'
+let inputComentarioPendiente = null;
 
 function obtenerUsuarioActual() {
     try {
@@ -728,8 +730,33 @@ function cerrarModalFondoGenerico(event, id) {
     }
 }
 
+function continuarTrasAutenticacion(usuario) {
+    cerrarModalPorId('modal-registro-usuario');
+    cerrarModalPorId('modal-login-usuario');
+
+    if (origenTrasSesion === 'comentario') {
+        origenTrasSesion = 'crear';
+        if (inputComentarioPendiente) {
+            inputComentarioPendiente.focus();
+            inputComentarioPendiente = null;
+        }
+        return;
+    }
+
+    const selectTipo = document.getElementById('contenido-tipo');
+    if (selectTipo) selectTipo.value = tipoPendienteTrasSesion || 'publicacion';
+    ajustarCamposPorTipo();
+
+    const estadoCont = document.getElementById('estado-crear-contenido');
+    if (estadoCont) estadoCont.textContent = `Sesión iniciada como: ${usuario.nombre}`;
+    abrirModalPorId('modal-crear-contenido');
+}
+
 function abrirModalRegistroManual(event) {
     if (event) event.preventDefault();
+    if (event && event.isTrusted) {
+        origenTrasSesion = 'crear';
+    }
     const estadoReg = document.getElementById('estado-registro-usuario');
     if (estadoReg) estadoReg.textContent = '';
     abrirModalPorId('modal-registro-usuario');
@@ -737,6 +764,7 @@ function abrirModalRegistroManual(event) {
 
 function abrirModalLoginManual(event) {
     if (event) event.preventDefault();
+    origenTrasSesion = 'crear';
     const estadoLogin = document.getElementById('estado-login-usuario');
     if (estadoLogin) estadoLogin.textContent = '';
     abrirModalPorId('modal-login-usuario');
@@ -745,12 +773,13 @@ function abrirModalLoginManual(event) {
 function abrirModalTipoRequerido(event, tipo) {
     if (event) event.preventDefault();
     tipoPendienteTrasSesion = tipo || 'publicacion';
+    origenTrasSesion = 'crear';
 
     const usuario = obtenerUsuarioActual();
     if (!usuario || !usuario.correo) {
         const estadoLogin = document.getElementById('estado-login-usuario');
         if (estadoLogin) {
-            estadoLogin.textContent = `Inicia sesión para agregar un(a) ${tipoPendienteTrasSesion}.`;
+            estadoLogin.textContent = `Inicia sesión o regístrate para agregar un(a) ${tipoPendienteTrasSesion}.`;
         }
         abrirModalPorId('modal-login-usuario');
         return;
@@ -871,15 +900,7 @@ async function registrarUsuario(event) {
         guardarSesionActiva(usuarioGuardado);
         actualizarBotonRegistroUI();
         document.getElementById('form-registro-usuario')?.reset();
-        cerrarModalPorId('modal-registro-usuario');
-
-        const selectTipo = document.getElementById('contenido-tipo');
-        if (selectTipo) selectTipo.value = tipoPendienteTrasSesion || 'publicacion';
-        ajustarCamposPorTipo();
-
-        const estadoCont = document.getElementById('estado-crear-contenido');
-        if (estadoCont) estadoCont.textContent = `Sesión iniciada como: ${usuarioGuardado.nombre}`;
-        abrirModalPorId('modal-crear-contenido');
+        continuarTrasAutenticacion(usuarioGuardado);
     } catch (error) {
         console.error('Error al registrar usuario:', error);
         if (estado) estado.textContent = `❌ ${error.message}`;
@@ -916,21 +937,19 @@ async function iniciarSesionUsuario(event) {
         guardarSesionActiva(usuarioActivo);
         actualizarBotonRegistroUI();
         document.getElementById('form-login-usuario')?.reset();
-        cerrarModalPorId('modal-login-usuario');
-
-        const selectTipo = document.getElementById('contenido-tipo');
-        if (selectTipo) selectTipo.value = tipoPendienteTrasSesion || 'publicacion';
-        ajustarCamposPorTipo();
-
-        const estadoCont = document.getElementById('estado-crear-contenido');
-        if (estadoCont) estadoCont.textContent = `Sesión iniciada como: ${usuarioActivo.nombre}`;
-        abrirModalPorId('modal-crear-contenido');
+        continuarTrasAutenticacion(usuarioActivo);
     } catch (error) {
         console.error('Error al iniciar sesión:', error);
         if (estado) estado.textContent = `❌ ${error.message}`;
     } finally {
         if (btn) btn.disabled = false;
     }
+}
+
+function obtenerRutaComentarioPorTipo(tipo, id) {
+    if (tipo === 'evento') return `/api/eventos/${id}/comentarios`;
+    if (tipo === 'producto') return `/api/productos/${id}/comentarios`;
+    return `/api/publicaciones/${id}/comentarios`;
 }
 
 function crearTarjetaDesdeMongo(doc, tipo) {
@@ -1022,14 +1041,180 @@ function crearTarjetaDesdeMongo(doc, tipo) {
     btnVivian.textContent = '✨ Preguntar a Vivian';
     btnVivian.onclick = function () { consultarNotaAVivian(titulo); };
 
+    const comentariosLista = Array.isArray(doc.comentarios) ? doc.comentarios : [];
+    const panelComentarios = document.createElement('div');
+    panelComentarios.className = 'comentarios-panel';
+    panelComentarios.style.cssText = 'display: none; margin-top: 10px; padding: 10px; border: 1.5px solid #1e191a; background: #fffdf7;';
+
+    const listaComentariosEl = document.createElement('div');
+    listaComentariosEl.style.marginBottom = '8px';
+
+    const btnComentarios = document.createElement('button');
+    btnComentarios.type = 'button';
+    btnComentarios.className = 'btn btn-secundario';
+
+    let totalComentarios = comentariosLista.length;
+    function actualizarContadorComentarios() {
+        btnComentarios.textContent = `💬 Comentarios (${totalComentarios})`;
+    }
+    actualizarContadorComentarios();
+
+    function agregarComentarioVisual(comentarioObj) {
+        const item = document.createElement('p');
+        item.style.cssText = 'margin: 0 0 6px 0; font-size: 0.85rem; border-bottom: 1px dashed rgba(30,25,26,0.25); padding-bottom: 4px;';
+        const autorStrong = document.createElement('strong');
+        autorStrong.textContent = `${comentarioObj.autor || 'Usuario'}: `;
+        item.appendChild(autorStrong);
+        item.appendChild(document.createTextNode(comentarioObj.texto || ''));
+        listaComentariosEl.appendChild(item);
+    }
+
+    comentariosLista.forEach(agregarComentarioVisual);
+
+    const avisoRestriccionEl = document.createElement('div');
+    avisoRestriccionEl.style.cssText = 'display: none; margin-bottom: 8px; padding: 8px 10px; border: 1.5px solid #1e191a; background: #ffd6d6; color: #7a1414; font-size: 0.85rem; font-weight: 700; box-shadow: 2px 2px 0px #1e191a;';
+
+    const formComentario = document.createElement('div');
+    formComentario.style.cssText = 'display: flex; gap: 6px; flex-wrap: wrap;';
+
+    const inputComentario = document.createElement('input');
+    inputComentario.type = 'text';
+    inputComentario.placeholder = 'Escribe un comentario...';
+    inputComentario.maxLength = 240;
+    inputComentario.style.cssText = 'flex: 1; min-width: 160px; padding: 6px 8px; border: 1.5px solid #1e191a; font-size: 0.85rem;';
+
+    const btnEnviarComentario = document.createElement('button');
+    btnEnviarComentario.type = 'button';
+    btnEnviarComentario.className = 'btn';
+    btnEnviarComentario.textContent = 'Comentar';
+
+    let temporizadorBloqueo = null;
+
+    function aplicarBloqueoVisual(bloqueadoHastaISO, mensajeBase) {
+        const finMs = new Date(bloqueadoHastaISO).getTime();
+        if (!finMs || isNaN(finMs)) return;
+
+        inputComentario.disabled = true;
+        btnEnviarComentario.disabled = true;
+        avisoRestriccionEl.style.display = 'block';
+
+        const actualizarCuenta = () => {
+            const restanteMs = finMs - Date.now();
+            if (restanteMs <= 0) {
+                clearInterval(temporizadorBloqueo);
+                temporizadorBloqueo = null;
+                inputComentario.disabled = false;
+                btnEnviarComentario.disabled = false;
+                avisoRestriccionEl.style.display = 'none';
+                avisoRestriccionEl.textContent = '';
+                return;
+            }
+            const min = Math.floor(restanteMs / 60000);
+            const seg = Math.floor((restanteMs % 60000) / 1000);
+            const reloj = `${String(min).padStart(2, '0')}:${String(seg).padStart(2, '0')}`;
+            avisoRestriccionEl.textContent = `⚠️ ${mensajeBase} (Tiempo restante: ${reloj})`;
+        };
+
+        if (temporizadorBloqueo) clearInterval(temporizadorBloqueo);
+        actualizarCuenta();
+        temporizadorBloqueo = setInterval(actualizarCuenta, 1000);
+    }
+
+    const bloqueoGuardado = sessionStorage.getItem('raiz_viva_bloqueo_comentario');
+    if (bloqueoGuardado && new Date(bloqueoGuardado).getTime() > Date.now()) {
+        aplicarBloqueoVisual(
+            bloqueoGuardado,
+            'Comentario ofensivo: puedes volver a comentar dentro de 10 minutos por lenguaje inapropiado.'
+        );
+    }
+
+    btnEnviarComentario.onclick = async () => {
+        const textoLimpio = inputComentario.value.trim();
+        if (!textoLimpio) return;
+
+        const usuarioActivo = obtenerUsuarioActual();
+        if (!usuarioActivo || !usuarioActivo.correo) {
+            origenTrasSesion = 'comentario';
+            inputComentarioPendiente = inputComentario;
+            const estadoLogin = document.getElementById('estado-login-usuario');
+            if (estadoLogin) {
+                estadoLogin.textContent = 'Inicia sesión o regístrate para publicar un comentario.';
+            }
+            abrirModalPorId('modal-login-usuario');
+            return;
+        }
+
+        const autorNombre = usuarioActivo.nombre || 'Usuario Raíz Viva';
+
+        if (!doc._id) {
+            agregarComentarioVisual({ autor: autorNombre, texto: textoLimpio });
+            totalComentarios += 1;
+            actualizarContadorComentarios();
+            inputComentario.value = '';
+            return;
+        }
+
+        btnEnviarComentario.disabled = true;
+        try {
+            const rutaComentario = obtenerRutaComentarioPorTipo(tipo, doc._id);
+            const res = await fetch(rutaComentario, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    autor: autorNombre,
+                    correo: usuarioActivo.correo,
+                    texto: textoLimpio
+                })
+            });
+            const data = await res.json();
+
+            if (!res.ok) {
+                if (data.bloqueadoHasta) {
+                    sessionStorage.setItem('raiz_viva_bloqueo_comentario', data.bloqueadoHasta);
+                    aplicarBloqueoVisual(
+                        data.bloqueadoHasta,
+                        data.error || 'Comentario ofensivo: puedes volver a comentar dentro de 10 minutos por lenguaje inapropiado.'
+                    );
+                    inputComentario.value = '';
+                    return;
+                }
+                throw new Error(data.error || 'No se pudo guardar comentario');
+            }
+
+            agregarComentarioVisual(data.comentario || { autor: autorNombre, texto: textoLimpio });
+            totalComentarios += 1;
+            actualizarContadorComentarios();
+            inputComentario.value = '';
+            btnEnviarComentario.disabled = false;
+        } catch (err) {
+            avisoRestriccionEl.style.display = 'block';
+            avisoRestriccionEl.textContent = `❌ ${err.message}`;
+            btnEnviarComentario.disabled = false;
+        }
+    };
+
+    btnComentarios.onclick = () => {
+        const estaVisible = panelComentarios.style.display === 'block';
+        panelComentarios.style.display = estaVisible ? 'none' : 'block';
+        if (!estaVisible && !inputComentario.disabled) inputComentario.focus();
+    };
+
     actions.appendChild(btnLeer);
     actions.appendChild(btnVivian);
+    actions.appendChild(btnComentarios);
+
+    formComentario.appendChild(inputComentario);
+    formComentario.appendChild(btnEnviarComentario);
+    panelComentarios.appendChild(listaComentariosEl);
+    panelComentarios.appendChild(avisoRestriccionEl);
+    panelComentarios.appendChild(formComentario);
 
     body.appendChild(metaEl);
     body.appendChild(h4);
     body.appendChild(resumenEl);
     body.appendChild(fullTextWrap);
     body.appendChild(actions);
+    body.appendChild(panelComentarios);
 
     cardContent.appendChild(img);
     cardContent.appendChild(body);
@@ -1076,7 +1261,8 @@ async function guardarContenidoEnBD(event) {
             horario_texto: campoB2Val,
             es_gratuito: gratuitoSelect,
             imagen: imagenBase64Actual,
-            ubicacion_maps: {}
+            ubicacion_maps: {},
+            comentarios: []
         };
     } else if (tipo === 'producto') {
         endpoint = '/api/productos';
@@ -1087,7 +1273,8 @@ async function guardarContenidoEnBD(event) {
             descripcion: textoVal,
             precio: Number(campoAVal) || 0,
             disponible: dispBool,
-            imagen: imagenBase64Actual
+            imagen: imagenBase64Actual,
+            comentarios: []
         };
     } else {
         endpoint = '/api/publicaciones';

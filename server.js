@@ -88,7 +88,6 @@ app.get('/img/uploads/:filename', (req, res) => {
   });
 });
 
-
 // Validate and store an uploaded JPEG image
 function guardarImagenBase64(dataUrl, prefijo = 'img') {
   if (dataUrl === undefined || dataUrl === null || dataUrl === '') {
@@ -149,7 +148,6 @@ function guardarImagenBase64(dataUrl, prefijo = 'img') {
   return `img/uploads/${nombreArchivo}`;
 }
 
-
 // Safely remove a locally stored image
 function eliminarArchivoLocal(rutaRelativa) {
   if (typeof rutaRelativa !== 'string') {
@@ -205,7 +203,119 @@ const Evento = mongoose.model('Evento', new mongoose.Schema({}, { strict: false 
 const Producto = mongoose.model('Producto', new mongoose.Schema({}, { strict: false }), 'productos');
 const Usuario = mongoose.model('Usuario', new mongoose.Schema({}, { strict: false }), 'usuarios');
 
-// ================= RUTAS GET =================
+// Moderacion neuronal
+
+const MODERACION_API_URL = process.env.MODERACION_API_URL || 'http://127.0.0.1:8000/moderar';
+const MODERACION_TIMEOUT_MS = Number(process.env.MODERACION_TIMEOUT_MS || 10000);
+const MINUTOS_BLOQUEO_COMENTARIO = Number(process.env.MINUTOS_BLOQUEO_COMENTARIO || 10);
+
+async function verificarComentarioConIA(texto) {
+  const resMod = await fetch(MODERACION_API_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ texto }),
+    signal: AbortSignal.timeout(MODERACION_TIMEOUT_MS)
+  });
+
+  if (!resMod.ok) {
+    throw new Error('El servicio de moderación no respondió correctamente.');
+  }
+
+  return await resMod.json();
+}
+
+async function agregarComentarioAModelo(Modelo, req, res) {
+  try {
+    const { autor, correo, texto } = req.body;
+    const textoLimpio = typeof texto === 'string' ? texto.trim() : '';
+    const correoNormalizado = typeof correo === 'string' ? correo.trim().toLowerCase() : '';
+
+    if (!textoLimpio) {
+      return res.status(400).json({ error: 'Escribe un comentario antes de enviarlo.' });
+    }
+
+    if (!correoNormalizado) {
+      return res.status(401).json({ error: 'Debes iniciar sesión para comentar.' });
+    }
+
+    const usuarioDoc = await Usuario.findOne({ correo: correoNormalizado });
+    if (!usuarioDoc) {
+      return res.status(401).json({ error: 'Usuario no válido. Inicia sesión nuevamente.' });
+    }
+
+    const ahora = Date.now();
+    const hastaMs = usuarioDoc.bloqueado_comentar_hasta
+      ? new Date(usuarioDoc.bloqueado_comentar_hasta).getTime()
+      : 0;
+
+    if (hastaMs > ahora) {
+      const minutosRestantes = Math.max(1, Math.ceil((hastaMs - ahora) / 60000));
+      return res.status(429).json({
+        error: `Comentario ofensivo: puedes volver a comentar dentro de ${minutosRestantes} minuto(s) por lenguaje inapropiado.`,
+        bloqueadoHasta: new Date(hastaMs).toISOString(),
+        minutosRestantes
+      });
+    }
+
+    const docActual = await Modelo.findById(req.params.id);
+    if (!docActual) {
+      return res.status(404).json({ error: 'Elemento no encontrado.' });
+    }
+
+    // Evaluar comentario con la red neuronal antes de guardar en MongoDB
+    let evaluacionIA;
+    try {
+      evaluacionIA = await verificarComentarioConIA(textoLimpio);
+    } catch (errMod) {
+      console.error('Error al consultar API de moderación:', errMod.message);
+      return res.status(503).json({
+        error: 'No se pudo verificar el comentario con la IA de moderación. Intenta más tarde.'
+      });
+    }
+
+    if (!evaluacionIA || evaluacionIA.aprobado === false) {
+      const bloqueadoHasta = new Date(ahora + MINUTOS_BLOQUEO_COMENTARIO * 60 * 1000);
+
+      await Usuario.updateOne(
+        { _id: usuarioDoc._id },
+        { $set: { bloqueado_comentar_hasta: bloqueadoHasta } }
+      );
+
+      return res.status(403).json({
+        error: `Comentario ofensivo: puedes volver a comentar dentro de ${MINUTOS_BLOQUEO_COMENTARIO} minutos por lenguaje inapropiado.`,
+        motivo: evaluacionIA?.motivo || 'Lenguaje inapropiado',
+        bloqueadoHasta: bloqueadoHasta.toISOString(),
+        minutosRestantes: MINUTOS_BLOQUEO_COMENTARIO
+      });
+    }
+
+    const nuevoComentario = {
+      autor: usuarioDoc.nombre || (typeof autor === 'string' && autor.trim()) || 'Comunidad Raíz Viva',
+      texto: textoLimpio,
+      fecha: new Date()
+    };
+
+    const actualizado = await Modelo.findByIdAndUpdate(
+      req.params.id,
+      { $push: { comentarios: nuevoComentario } },
+      { new: true }
+    );
+
+    return res.status(201).json({
+      comentario: nuevoComentario,
+      moderacion: {
+        aprobado: true,
+        probabilidad_ofensivo: evaluacionIA.probabilidad_ofensivo
+      },
+      documento: actualizado
+    });
+  } catch (err) {
+    console.error('Error al guardar comentario:', err);
+    return res.status(500).json({ error: 'Error al guardar comentario.' });
+  }
+}
+
+// Rutas GET
 app.get('/api/publicaciones', async (req, res) => {
   try {
     res.json(await Publicacion.find());
@@ -238,7 +348,7 @@ app.get('/api/vendedores', async (req, res) => {
   }
 });
 
-// ================= RUTAS POST =================
+// Rutas POST
 
 // Registrar usuario
 app.post('/api/usuarios', async (req, res) => {
@@ -341,10 +451,15 @@ app.post('/api/publicaciones', async (req, res) => {
   }
 });
 
+// Agregar comentario moderado por red neuronal
+app.post('/api/publicaciones/:id/comentarios', (req, res) => agregarComentarioAModelo(Publicacion, req, res));
+app.post('/api/eventos/:id/comentarios', (req, res) => agregarComentarioAModelo(Evento, req, res));
+app.post('/api/productos/:id/comentarios', (req, res) => agregarComentarioAModelo(Producto, req, res));
+
 // Crear producto
 app.post('/api/productos', async (req, res) => {
   try {
-    const { vendedor_nombre, nombre, descripcion, precio, disponible, imagen } = req.body;
+    const { vendedor_nombre, nombre, descripcion, precio, disponible, imagen, comentarios } = req.body;
     if (!nombre) {
       return res.status(400).json({ error: 'Falta el nombre del producto.' });
     }
@@ -357,7 +472,8 @@ app.post('/api/productos', async (req, res) => {
       descripcion: descripcion || '',
       precio: Number(precio) || 0,
       disponible: disponible !== false,
-      imagen: rutaImagen
+      imagen: rutaImagen,
+      comentarios: Array.isArray(comentarios) ? comentarios : []
     });
 
     res.status(201).json({ documento: doc });
@@ -370,7 +486,7 @@ app.post('/api/productos', async (req, res) => {
 // Crear evento
 app.post('/api/eventos', async (req, res) => {
   try {
-    const { titulo, comunidad, tipo_evento, descripcion, fecha_evento, horario_texto, es_gratuito, imagen, ubicacion_maps } = req.body;
+    const { titulo, comunidad, tipo_evento, descripcion, fecha_evento, horario_texto, es_gratuito, imagen, ubicacion_maps, comentarios } = req.body;
     if (!titulo) {
       return res.status(400).json({ error: 'Falta el título del evento.' });
     }
@@ -386,7 +502,8 @@ app.post('/api/eventos', async (req, res) => {
       horario_texto: horario_texto || '',
       es_gratuito: Boolean(es_gratuito),
       imagen: rutaImagen,
-      ubicacion_maps: ubicacion_maps || {}
+      ubicacion_maps: ubicacion_maps || {},
+      comentarios: Array.isArray(comentarios) ? comentarios : []
     });
 
     res.status(201).json({ documento: doc });
@@ -396,7 +513,7 @@ app.post('/api/eventos', async (req, res) => {
   }
 });
 
-// ================= RUTAS PUT (EDITAR) =================
+// Ruta PUT
 
 app.put('/api/publicaciones/:id', async (req, res) => {
   try {
@@ -534,7 +651,7 @@ app.put('/api/eventos/:id', async (req, res) => {
   }
 });
 
-// ================= RUTAS DELETE (ELIMINAR) =================
+// Eliminar
 
 app.delete('/api/publicaciones/:id', async (req, res) => {
   try {
@@ -571,8 +688,6 @@ app.delete('/api/eventos/:id', async (req, res) => {
     res.status(500).json({ error: 'Error al eliminar evento.' });
   }
 });
-
-// ==================== PROXY HACIA VIVIAN (CLOUDFLARE ACCESS) ====================
 
 // ==================== PROXY HACIA VIVIAN (CLOUDFLARE ACCESS) ====================
 
@@ -665,8 +780,6 @@ app.post('/api/vivian', async (req, res) => {
     });
   }
 });
-
-
 
 // Server configuration
 const PORT = Number(process.env.PORT || 3000);
