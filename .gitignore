@@ -42,3 +42,21 @@ Thumbs.db
 # Local IDE configuration
 .vscode/
 .idea/
+
+# Python dependencies and cache
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Additional private credentials
+*.ppk
+secrets/
+credentials/
+
+# Secret scanning reports
+gitleaks-report.json
+gitleaks-report.sarif

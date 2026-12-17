@@ -1,0 +1,25 @@
+title = "Raiz Viva - Secret Detection"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "raizviva-mongodb-uri"
+description = "MongoDB URI with embedded credentials"
+regex = '''(?i)mongodb(?:\+srv)?://[^:\s/@]+:([^@\s/]+)@'''
+secretGroup = 1
+keywords = ["mongodb"]
+
+[[rules]]
+id = "raizviva-cloudflare-client-id"
+description = "Cloudflare Access Client ID"
+regex = '''(?i)\b(?:CF_ACCESS_CLIENT_ID|CF-Access-Client-Id)\b["']?\s*[:=]\s*["']?([a-f0-9]{32}\.access)'''
+secretGroup = 1
+keywords = ["CF_ACCESS_CLIENT_ID", "CF-Access-Client-Id"]
+
+[[rules]]
+id = "raizviva-cloudflare-client-secret"
+description = "Cloudflare Access Client Secret"
+regex = '''(?i)\b(?:CF_ACCESS_CLIENT_SECRET|CF-Access-Client-Secret)\b["']?\s*[:=]\s*["']?([a-f0-9]{64})'''
+secretGroup = 1
+keywords = ["CF_ACCESS_CLIENT_SECRET", "CF-Access-Client-Secret"]

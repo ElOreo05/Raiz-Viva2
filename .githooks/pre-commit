@@ -1,0 +1,24 @@
+#!/bin/sh
+
+set -eu
+
+echo "[Raiz Viva] Verificando secretos..."
+
+if ! command -v gitleaks >/dev/null 2>&1; then
+    echo "[ERROR] Gitleaks no esta instalado."
+    echo "Instala Gitleaks antes de realizar commits."
+    exit 1
+fi
+
+if ! gitleaks git \
+    --pre-commit \
+    --staged \
+    --config=.gitleaks.toml \
+    --redact=100 .; then
+
+    echo "[ERROR] Commit bloqueado."
+    echo "Revisa las detecciones o errores de Gitleaks."
+    exit 1
+fi
+
+echo "[OK] Auditoria de secretos superada."
