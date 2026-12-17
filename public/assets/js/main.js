@@ -969,7 +969,7 @@ function crearTarjetaDesdeMongo(doc, tipo) {
     let meta = '';
     let resumen = '';
     let detalle = '';
-    let imagen = '/assets/images/pinturas-tianguistenco.jpg';
+    let imagen = '/assets/images/L.png';
     let catInfo = categoriasFiltro.tradicion;
 
     if (tipo === 'evento') {
@@ -986,14 +986,14 @@ function crearTarjetaDesdeMongo(doc, tipo) {
         meta = `${doc.vendedor_nombre || 'Taller local'} • ${precioFmt}`.trim();
         resumen = doc.descripcion || '';
         detalle = `${doc.descripcion || ''} — Disponible: ${doc.disponible === false ? 'No' : 'Sí'}`;
-        imagen = doc.imagen || '/assets/images/milpa-comunidad.jpg';
+        imagen = doc.imagen || '/assets/images/L.png';
         catInfo = categoriasFiltro.hallazgo;
     } else {
         titulo = doc.titulo || 'Publicación';
         meta = `${doc.comunidad || 'Comunidad'} • ${doc.categoria || 'Publicación'} • Por ${doc.autor_nombre || 'Raíz Viva'}`;
         resumen = (doc.contenido || '').slice(0, 190) + ((doc.contenido || '').length > 190 ? '...' : '');
         detalle = doc.contenido || '';
-        imagen = doc.imagen || '/assets/images/lenguas-orales.jpg';
+        imagen = doc.imagen || '/assets/images/L.png';
         catInfo = categoriasFiltro.lengua;
     }
 
@@ -1389,10 +1389,6 @@ document.querySelectorAll('[data-rv-click="rv-19"]').forEach(el => el.addEventLi
 document.querySelectorAll('[data-rv-click="rv-20"]').forEach(el => el.addEventListener("click", function(event) { filtrarNoticias('hallazgo', this); }));
 document.querySelectorAll('[data-rv-click="rv-21"]').forEach(el => el.addEventListener("click", function(event) { filtrarNoticias('lengua', this); }));
 document.querySelectorAll('[data-rv-click="rv-22"]').forEach(el => el.addEventListener("click", function(event) { filtrarNoticias('tradicion', this); }));
-document.querySelectorAll('[data-rv-click="rv-23"]').forEach(el => el.addEventListener("click", function(event) { alternarNoticia(this); }));
-document.querySelectorAll('[data-rv-click="rv-24"]').forEach(el => el.addEventListener("click", function(event) { consultarNotaAVivian('Pinturas rupestres encontradas en Santiago Tianguistenco'); }));
-document.querySelectorAll('[data-rv-click="rv-25"]').forEach(el => el.addEventListener("click", function(event) { consultarNotaAVivian('Talleres comunitarios de transmisión oral en lenguas originarias'); }));
-document.querySelectorAll('[data-rv-click="rv-26"]').forEach(el => el.addEventListener("click", function(event) { consultarNotaAVivian('Resguardo de semillas nativas y saberes de la milpa en el Estado de México'); }));
 document.querySelectorAll('[data-rv-click="rv-27"]').forEach(el => el.addEventListener("click", function(event) { cerrarModalFondoGenerico(event, 'modal-registro-usuario'); }));
 document.querySelectorAll('[data-rv-click="rv-28"]').forEach(el => el.addEventListener("click", function(event) { cerrarModalPorId('modal-registro-usuario'); }));
 document.querySelectorAll('[data-rv-submit="rv-29"]').forEach(el => el.addEventListener("submit", function(event) { registrarUsuario(event); }));

@@ -92,7 +92,21 @@ function cargarEntorno() {
             'SESSION_SECRET no está configurado correctamente.'
         );
     }
+    const demoHttps = env.DEMO_HTTPS || 'false';
+    if (!['true', 'false'].includes(demoHttps)) {
+        throw new Error('DEMO_HTTPS inválido.');
+    }
+    const https = modo === 'production' || demoHttps === 'true';
+    const origenLocal = `http://127.0.0.1:${puerto}`;
+    const origen = env.APP_ORIGIN || (https ? '' : origenLocal);
+    if (https ? origen !== 'https://raizviva.amkiwi.com' : origen !== origenLocal) {
+        throw new Error('APP_ORIGIN no autorizado.');
+    }
+
     return Object.freeze({
+        DEMO_HTTPS: demoHttps === 'true',
+        SECURE_COOKIES: https,
+        APP_ORIGIN: origen,
         SESSION_SECRET: env.SESSION_SECRET,
         MODERACION_API_URL: 'http://127.0.0.1:8000/moderar',
         MODERACION_TIMEOUT_MS: 10000,

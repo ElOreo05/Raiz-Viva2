@@ -154,11 +154,12 @@ async function cerrarSesion(req, res) {
     try {
         await destruirSesion(req);
 
-        res.clearCookie(SESSION_COOKIE_NAME, {
+        const segura = req.app.locals.secureCookies === true;
+        res.clearCookie(segura ? '__Host-' + SESSION_COOKIE_NAME : SESSION_COOKIE_NAME, {
             path: '/',
             httpOnly: true,
             sameSite: 'lax',
-            secure: process.env.NODE_ENV === 'production'
+            secure: segura
         });
 
         return res.status(200).json({

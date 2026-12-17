@@ -8,7 +8,7 @@ const SESSION_DURATION = 8 * 60 * 60 * 1000;
 const SESSION_COOKIE_NAME = 'raizviva.sid';
 
 function crearMiddlewareSesion(config, clienteMongo) {
-    const produccion = config.NODE_ENV === 'production';
+    const segura = config.SECURE_COOKIES === true;
 
     if (!clienteMongo) {
         throw new Error('Cliente MongoDB no disponible.');
@@ -31,7 +31,7 @@ function crearMiddlewareSesion(config, clienteMongo) {
     });
 
     return session({
-        name: SESSION_COOKIE_NAME,
+        name: segura ? '__Host-' + SESSION_COOKIE_NAME : SESSION_COOKIE_NAME,
         secret: config.SESSION_SECRET,
         store,
 
@@ -41,7 +41,7 @@ function crearMiddlewareSesion(config, clienteMongo) {
 
         cookie: {
             httpOnly: true,
-            secure: produccion,
+            secure: segura,
             sameSite: 'lax',
             maxAge: SESSION_DURATION,
             path: '/'

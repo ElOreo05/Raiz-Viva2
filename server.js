@@ -18,15 +18,25 @@ const app = express();
 
 // Basic security configuration
 app.disable('x-powered-by');
+app.locals.secureCookies = config.SECURE_COOKIES;
+if (config.DEMO_HTTPS) app.set('trust proxy', 'loopback');
+
+// Only accept the configured HTTPS host via the local trusted proxy.
+app.use((req, res, next) => {
+  if (config.DEMO_HTTPS && (!req.secure || req.get('host') !== new URL(config.APP_ORIGIN).host)) {
+    return res.status(403).send('Acceso HTTPS requerido.');
+  }
+  next();
+});
 
 // Request processing
 // CSP pendiente de revisar con los HTML completos.
-app.use(helmet({ contentSecurityPolicy: false, strictTransportSecurity: false }));
+app.use(helmet({ contentSecurityPolicy: false, strictTransportSecurity: config.DEMO_HTTPS ? { maxAge: 86400, includeSubDomains: false, preload: false } : false }));
 app.use('/api', (req, res, next) => {
   res.set('Cache-Control', 'no-store');
   if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) return next();
-  const origen = `http://127.0.0.1:${config.PORT}`;
-  if (req.get('Origin') !== origen || !req.is('application/json')) {
+  const origen = config.APP_ORIGIN;
+  if (req.get('Origin') !== origen || (req.method !== 'DELETE' && !req.is('application/json'))) {
     return res.status(403).json({ error: 'Origen o formato no autorizado.' });
   }
   next();
