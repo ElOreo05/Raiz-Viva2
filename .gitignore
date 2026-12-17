@@ -69,3 +69,5 @@ gitleaks-report.sarif
 # Legacy neural moderation V1 binaries
 /rn/raiz-viva-moderacion-ia-main/modelo_moderacion.keras
 /rn/raiz-viva-moderacion-ia-main/vectorizador.pickle
+
+/.env.demo

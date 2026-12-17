@@ -16,6 +16,11 @@ function cargarEntorno() {
             base: 'raizviva_dev',
             puerto: 3100
         },
+        demo: {
+            archivo: '.env.demo',
+            base: 'raizviva_demo',
+            puerto: 3101
+        },
         production: {
             archivo: '.env.production',
             base: 'raices_culturales',
@@ -25,7 +30,7 @@ function cargarEntorno() {
 
     if (!Object.hasOwn(configuraciones, modo)) {
         throw new Error(
-            'NODE_ENV debe ser development o production.'
+            'NODE_ENV debe ser development, demo o production.'
         );
     }
 
@@ -96,15 +101,27 @@ function cargarEntorno() {
     if (!['true', 'false'].includes(demoHttps)) {
         throw new Error('DEMO_HTTPS inválido.');
     }
+    const modoDocentes = modo === 'demo';
+    if (modoDocentes && (demoHttps !== 'true' || puerto !== 3101)) {
+        throw new Error('Demo requiere HTTPS y puerto 3101.');
+    }
+    if (!modoDocentes && puerto === 3101) {
+        throw new Error('Puerto reservado para la demo docente.');
+    }
     const https = modo === 'production' || demoHttps === 'true';
     const origenLocal = `http://127.0.0.1:${puerto}`;
     const origen = env.APP_ORIGIN || (https ? '' : origenLocal);
-    if (https ? origen !== 'https://raizviva.amkiwi.com' : origen !== origenLocal) {
+    const origenHttps = modoDocentes
+        ? 'https://raizviva-demo.amkiwi.com'
+        : 'https://raizviva.amkiwi.com';
+    if (https ? origen !== origenHttps : origen !== origenLocal) {
         throw new Error('APP_ORIGIN no autorizado.');
     }
 
     return Object.freeze({
         DEMO_HTTPS: demoHttps === 'true',
+        DEMO_INVITACION_HASHES: modoDocentes ? (env.DEMO_INVITACION_HASHES || '') : '',
+        DEMO_INVITACION_VENCE: modoDocentes ? (env.DEMO_INVITACION_VENCE || '') : '',
         SECURE_COOKIES: https,
         APP_ORIGIN: origen,
         SESSION_SECRET: env.SESSION_SECRET,
@@ -117,9 +134,9 @@ function cargarEntorno() {
         PORT: puerto,
         MONGODB_URI: env.MONGODB_URI,
         MONGODB_DB_NAME: config.base,
-        OLLAMA_API_URL: env.OLLAMA_API_URL || '',
-        CF_ACCESS_CLIENT_ID: env.CF_ACCESS_CLIENT_ID || '',
-        CF_ACCESS_CLIENT_SECRET: env.CF_ACCESS_CLIENT_SECRET || '',
+        OLLAMA_API_URL: modoDocentes ? 'http://127.0.0.1:11434/api/generate' : (env.OLLAMA_API_URL || ''),
+        CF_ACCESS_CLIENT_ID: modoDocentes ? '' : (env.CF_ACCESS_CLIENT_ID || ''),
+        CF_ACCESS_CLIENT_SECRET: modoDocentes ? '' : (env.CF_ACCESS_CLIENT_SECRET || ''),
         STORAGE_DIR: path.join(
             ROOT_DIR,
             'storage',

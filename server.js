@@ -5,8 +5,9 @@ const path = require('path');
 const crypto = require('node:crypto');
 const { cargarEntorno } = require('./src/config/env');
 const config = cargarEntorno();
-// Esta integración está limitada a demostración local.
-if (config.NODE_ENV !== 'development') throw new Error('Producción todavía no habilitada.');
+// Esta rama es exclusiva para la instancia aislada de docentes.
+if (config.NODE_ENV !== 'demo') throw new Error('Esta rama requiere NODE_ENV=demo.');
+const { crearPuertaDocentes } = require('./src/middlewares/demo-invitacion.middleware');
 const Usuario = require('./src/models/user.model');
 const authRoutes = require('./src/routes/auth.routes');
 const { crearMiddlewareSesion } = require('./src/middlewares/session.middleware');
@@ -32,6 +33,13 @@ app.use((req, res, next) => {
 // Request processing
 // CSP pendiente de revisar con los HTML completos.
 app.use(helmet({ contentSecurityPolicy: false, strictTransportSecurity: config.DEMO_HTTPS ? { maxAge: 86400, includeSubDomains: false, preload: false } : false }));
+// La invitación es obligatoria antes de toda ruta, incluso archivos estáticos.
+app.use(crearPuertaDocentes({
+  origen: config.APP_ORIGIN,
+  hashes: config.DEMO_INVITACION_HASHES,
+  vence: config.DEMO_INVITACION_VENCE,
+  parseForm: express.urlencoded({ extended: false, limit: '1kb', parameterLimit: 2 })
+}));
 app.use('/api', (req, res, next) => {
   res.set('Cache-Control', 'no-store');
   if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) return next();
@@ -42,6 +50,16 @@ app.use('/api', (req, res, next) => {
   next();
 });
 app.use(express.json({ limit: '5mb' }));
+// Solo cuentas ficticias en la base de demostración.
+app.use((req, res, next) => {
+  if (req.method === 'POST' && ['/api/usuarios', '/api/login'].includes(req.path)) {
+    const correo = req.body?.correo;
+    if (typeof correo !== 'string' || !/^[a-z0-9][a-z0-9._+-]{0,63}@example\.test$/i.test(correo.trim())) {
+      return res.status(400).json({ error: 'Usa una cuenta ficticia con terminación @example.test, nunca tu correo personal.' });
+    }
+  }
+  next();
+});
 
 // Public directory configuration
 const PUBLIC_DIR = path.join(__dirname, 'public');
@@ -721,7 +739,7 @@ async function iniciar() {
   const db = mongoose.connection.db;
   const estado = await db.command({ connectionStatus: 1 });
   const roles = estado.authInfo.authenticatedUserRoles;
-  if (db.databaseName !== 'raizviva_dev' || roles.length !== 1 || roles[0].role !== 'readWrite' || roles[0].db !== 'raizviva_dev') throw new Error('Permisos de desarrollo incorrectos.');
+  if (config.MONGODB_DB_NAME !== 'raizviva_demo' || db.databaseName !== 'raizviva_demo' || roles.length !== 1 || roles[0].role !== 'readWrite' || roles[0].db !== 'raizviva_demo') throw new Error('Permisos de demostración incorrectos.');
   await Usuario.collection.createIndex({ correo: 1 }, { unique: true });
   await db.collection('sessions').createIndex({ expires: 1 }, { expireAfterSeconds: 0 });
   middlewareSesion = crearMiddlewareSesion(config, mongoose.connection.getClient());
