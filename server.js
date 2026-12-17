@@ -1,29 +1,18 @@
 const express = require('express');
 const mongoose = require('mongoose');
-const cors = require('cors');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('node:crypto');
-require('dotenv').config();
-
-// Required environment variables
-const REQUIRED_ENV = [
-  'MONGODB_URI',
-  'OLLAMA_API_URL'
-];
-
-const missingEnv = REQUIRED_ENV.filter(
-  name => !process.env[name]?.trim()
-);
-
-if (missingEnv.length > 0) {
-  console.error(
-    'Missing environment variables:',
-    missingEnv.join(', ')
-  );
-
-  process.exit(1);
-}
+const { cargarEntorno } = require('./src/config/env');
+const config = cargarEntorno();
+// Esta integración está limitada a demostración local.
+if (config.NODE_ENV !== 'development') throw new Error('Producción todavía no habilitada.');
+const Usuario = require('./src/models/user.model');
+const authRoutes = require('./src/routes/auth.routes');
+const { crearMiddlewareSesion } = require('./src/middlewares/session.middleware');
+const { requiereAutenticacion, requiereRol } = require('./src/middlewares/auth.middleware');
+const helmet = require('helmet');
+const { rateLimit } = require('express-rate-limit');
 
 const app = express();
 
@@ -31,7 +20,17 @@ const app = express();
 app.disable('x-powered-by');
 
 // Request processing
-app.use(cors());
+// CSP pendiente de revisar con los HTML completos.
+app.use(helmet({ contentSecurityPolicy: false, strictTransportSecurity: false }));
+app.use('/api', (req, res, next) => {
+  res.set('Cache-Control', 'no-store');
+  if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) return next();
+  const origen = `http://127.0.0.1:${config.PORT}`;
+  if (req.get('Origin') !== origen || !req.is('application/json')) {
+    return res.status(403).json({ error: 'Origen o formato no autorizado.' });
+  }
+  next();
+});
 app.use(express.json({ limit: '5mb' }));
 
 // Public directory configuration
@@ -45,7 +44,7 @@ app.use(express.static(PUBLIC_DIR, {
 }));
 
 // Runtime storage configuration
-const STORAGE_DIR = path.join(__dirname, 'storage');
+const STORAGE_DIR = config.STORAGE_DIR;
 const UPLOAD_DIR = path.join(STORAGE_DIR, 'uploads');
 
 // Create runtime directories
@@ -87,7 +86,6 @@ app.get('/img/uploads/:filename', (req, res) => {
     }
   });
 });
-
 
 // Validate and store an uploaded JPEG image
 function guardarImagenBase64(dataUrl, prefijo = 'img') {
@@ -149,7 +147,6 @@ function guardarImagenBase64(dataUrl, prefijo = 'img') {
   return `img/uploads/${nombreArchivo}`;
 }
 
-
 // Safely remove a locally stored image
 function eliminarArchivoLocal(rutaRelativa) {
   if (typeof rutaRelativa !== 'string') {
@@ -194,18 +191,123 @@ function eliminarArchivoLocal(rutaRelativa) {
   }
 }
 
-// Conexión a MongoDB Atlas
-mongoose.connect(process.env.MONGODB_URI)
-  .then(() => console.log('Conectado a MongoDB Atlas: raices_culturales'))
-  .catch(err => console.error('Error al conectar a MongoDB:', err));
-
 // Modelos vinculados a las 4 colecciones
 const Publicacion = mongoose.model('Publicacion', new mongoose.Schema({}, { strict: false }), 'publicaciones');
 const Evento = mongoose.model('Evento', new mongoose.Schema({}, { strict: false }), 'eventos');
 const Producto = mongoose.model('Producto', new mongoose.Schema({}, { strict: false }), 'productos');
-const Usuario = mongoose.model('Usuario', new mongoose.Schema({}, { strict: false }), 'usuarios');
 
-// ================= RUTAS GET =================
+// Moderacion neuronal
+
+const MODERACION_API_URL = config.MODERACION_API_URL || 'http://127.0.0.1:8000/moderar';
+const MODERACION_TIMEOUT_MS = Number(config.MODERACION_TIMEOUT_MS || 10000);
+
+async function verificarComentarioConIA(texto) {
+  const resMod = await fetch(MODERACION_API_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ texto }),
+    redirect: 'error',
+    signal: AbortSignal.timeout(MODERACION_TIMEOUT_MS)
+  });
+
+  if (!resMod.ok) {
+    throw new Error('El servicio de moderación no respondió correctamente.');
+  }
+
+  return await resMod.json();
+}
+
+async function agregarComentarioAModelo(Modelo, req, res) {
+  try {
+    const { texto } = req.body;
+    const textoLimpio = typeof texto === 'string' ? texto.trim() : '';
+
+    if (!textoLimpio || textoLimpio.length > 240) {
+      return res.status(400).json({ error: 'Escribe un comentario antes de enviarlo.' });
+    }
+
+    const usuarioDoc = await Usuario.findById(req.usuario.id);
+    if (!usuarioDoc) {
+      return res.status(401).json({ error: 'Usuario no válido. Inicia sesión nuevamente.' });
+    }
+
+    const ahora = Date.now();
+    const hastaMs = usuarioDoc.bloqueado_comentar_hasta
+      ? new Date(usuarioDoc.bloqueado_comentar_hasta).getTime()
+      : 0;
+
+    if (hastaMs > ahora) {
+      const minutosRestantes = Math.max(1, Math.ceil((hastaMs - ahora) / 60000));
+      return res.status(429).json({
+        error: `Comentario ofensivo: puedes volver a comentar dentro de ${minutosRestantes} minuto(s) por lenguaje inapropiado.`,
+        bloqueadoHasta: new Date(hastaMs).toISOString(),
+        minutosRestantes
+      });
+    }
+
+    const docActual = await Modelo.findById(req.params.id);
+    if (!docActual) {
+      return res.status(404).json({ error: 'Elemento no encontrado.' });
+    }
+
+    // Evaluar comentario con la red neuronal antes de guardar en MongoDB
+    let evaluacionIA;
+    try {
+      evaluacionIA = await verificarComentarioConIA(textoLimpio);
+    } catch (errMod) {
+      console.error('Error al consultar API de moderación:', errMod.message);
+      return res.status(503).json({
+        error: 'No se pudo verificar el comentario con la IA de moderación. Intenta más tarde.'
+      });
+    }
+
+    if (evaluacionIA?.version !== 2 ||
+        !['permitir', 'revisar'].includes(evaluacionIA.decision) ||
+        evaluacionIA.aprobado !== (evaluacionIA.decision === 'permitir') ||
+        !Number.isFinite(evaluacionIA.probabilidad_ofensivo) ||
+        evaluacionIA.probabilidad_ofensivo < 0 || evaluacionIA.probabilidad_ofensivo > 100) {
+      return res.status(503).json({ error: 'Respuesta de moderación inválida.' });
+    }
+    if (evaluacionIA.decision === 'revisar') {
+      return res.status(422).json({
+        error: 'El comentario requiere revisión y no se ha publicado. Tu cuenta no ha sido bloqueada.',
+        moderacion: { decision: 'revisar', aprobado: false }
+      });
+    }
+
+    const nuevoComentario = {
+      autor: usuarioDoc.nombre,
+      texto: textoLimpio,
+      fecha: new Date()
+    };
+
+    const actualizado = await Modelo.findByIdAndUpdate(
+      req.params.id,
+      { $push: { comentarios: nuevoComentario } },
+      { new: true }
+    );
+
+    if (!actualizado) return res.status(404).json({ error: 'Elemento no encontrado.' });
+
+    return res.status(201).json({
+      comentario: nuevoComentario,
+      moderacion: {
+        aprobado: true,
+        probabilidad_ofensivo: evaluacionIA.probabilidad_ofensivo
+      },
+      documento: actualizado
+    });
+  } catch (err) {
+    console.error('Error al guardar comentario:', err);
+    return res.status(500).json({ error: 'Error al guardar comentario.' });
+  }
+}
+
+let middlewareSesion;
+app.use('/api', (req, res, next) => middlewareSesion(req, res, next));
+app.use('/api', authRoutes);
+
+// Rutas GET
 app.get('/api/publicaciones', async (req, res) => {
   try {
     res.json(await Publicacion.find());
@@ -232,89 +334,15 @@ app.get('/api/productos', async (req, res) => {
 
 app.get('/api/vendedores', async (req, res) => {
   try {
-    res.json(await Usuario.find({ rol: 'vendedor' }, { password: 0 }));
+    res.json(await Usuario.find({ rol: 'vendedor', activo: true }).select('_id nombre rol'));
   } catch (err) {
     res.status(500).json({ error: 'Error al obtener vendedores.' });
   }
 });
 
-// ================= RUTAS POST =================
+// Rutas POST
 
-// Registrar usuario
-app.post('/api/usuarios', async (req, res) => {
-  try {
-    const { nombre, correo, password, rol } = req.body;
-    if (!nombre || !correo || !password) {
-      return res.status(400).json({ error: 'Completa nombre, correo y contraseña.' });
-    }
-
-    const correoNormalizado = correo.trim().toLowerCase();
-    const existente = await Usuario.findOne({ correo: correoNormalizado });
-
-    if (existente) {
-      if (existente.password !== password) {
-        return res.status(401).json({ error: 'Ese correo ya está registrado con otra contraseña.' });
-      }
-      return res.json({
-        usuario: {
-          nombre: existente.nombre,
-          correo: existente.correo,
-          rol: existente.rol || 'usuario'
-        }
-      });
-    }
-
-    const nuevoUsuario = await Usuario.create({
-      nombre: nombre.trim(),
-      correo: correoNormalizado,
-      password,
-      rol: rol || 'usuario',
-      fecha_registro: new Date()
-    });
-
-    res.status(201).json({
-      usuario: {
-        nombre: nuevoUsuario.nombre,
-        correo: nuevoUsuario.correo,
-        rol: nuevoUsuario.rol
-      }
-    });
-  } catch (err) {
-    console.error('Error en POST /api/usuarios:', err);
-    res.status(500).json({ error: 'Error al registrar usuario en MongoDB.' });
-  }
-});
-
-// Iniciar sesión verificando correo y password en usuarios
-app.post('/api/login', async (req, res) => {
-  try {
-    const { correo, password } = req.body;
-    if (!correo || !password) {
-      return res.status(400).json({ error: 'Ingresa tu correo y contraseña.' });
-    }
-
-    const correoNormalizado = correo.trim().toLowerCase();
-    const usuario = await Usuario.findOne({ correo: correoNormalizado });
-
-    if (!usuario || usuario.password !== password) {
-      return res.status(401).json({ error: 'Correo o contraseña incorrectos.' });
-    }
-
-    res.json({
-      usuario: {
-        nombre: usuario.nombre,
-        correo: usuario.correo,
-        rol: usuario.rol || 'usuario'
-      }
-    });
-  } catch (err) {
-    console.error('Error en POST /api/login:', err);
-    res.status(500).json({ error: 'Error al iniciar sesión.' });
-  }
-});
-
-// Crear publicación
-app.post('/api/publicaciones', async (req, res) => {
+app.post('/api/publicaciones', requiereAutenticacion, async (req, res) => {
   try {
     const { titulo, categoria, comunidad, autor_nombre, contenido, imagen, comentarios } = req.body;
     if (!titulo || !contenido) {
@@ -327,11 +355,12 @@ app.post('/api/publicaciones', async (req, res) => {
       titulo,
       categoria: categoria || 'General',
       comunidad: comunidad || '',
-      autor_nombre: autor_nombre || 'Usuario Raíz Viva',
+      autor_nombre: req.usuario.nombre,
       contenido,
       imagen: rutaImagen,
       fecha_publicacion: new Date(),
-      comentarios: Array.isArray(comentarios) ? comentarios : []
+      comentarios: [],
+      propietario_id: req.usuario.id
     });
 
     res.status(201).json({ documento: doc });
@@ -341,10 +370,15 @@ app.post('/api/publicaciones', async (req, res) => {
   }
 });
 
+// Agregar comentario moderado por red neuronal
+app.post('/api/publicaciones/:id/comentarios', requiereAutenticacion, (req, res) => agregarComentarioAModelo(Publicacion, req, res));
+app.post('/api/eventos/:id/comentarios', requiereAutenticacion, (req, res) => agregarComentarioAModelo(Evento, req, res));
+app.post('/api/productos/:id/comentarios', requiereAutenticacion, (req, res) => agregarComentarioAModelo(Producto, req, res));
+
 // Crear producto
-app.post('/api/productos', async (req, res) => {
+app.post('/api/productos', requiereAutenticacion, requiereRol('vendedor', 'admin'), async (req, res) => {
   try {
-    const { vendedor_nombre, nombre, descripcion, precio, disponible, imagen } = req.body;
+    const { vendedor_nombre, nombre, descripcion, precio, disponible, imagen, comentarios } = req.body;
     if (!nombre) {
       return res.status(400).json({ error: 'Falta el nombre del producto.' });
     }
@@ -352,12 +386,14 @@ app.post('/api/productos', async (req, res) => {
     const rutaImagen = guardarImagenBase64(imagen, 'prod');
 
     const doc = await Producto.create({
-      vendedor_nombre: vendedor_nombre || 'Taller Raíz Viva',
+      vendedor_nombre: req.usuario.nombre,
       nombre,
       descripcion: descripcion || '',
       precio: Number(precio) || 0,
       disponible: disponible !== false,
-      imagen: rutaImagen
+      imagen: rutaImagen,
+      comentarios: [],
+      propietario_id: req.usuario.id
     });
 
     res.status(201).json({ documento: doc });
@@ -368,9 +404,9 @@ app.post('/api/productos', async (req, res) => {
 });
 
 // Crear evento
-app.post('/api/eventos', async (req, res) => {
+app.post('/api/eventos', requiereAutenticacion, async (req, res) => {
   try {
-    const { titulo, comunidad, tipo_evento, descripcion, fecha_evento, horario_texto, es_gratuito, imagen, ubicacion_maps } = req.body;
+    const { titulo, comunidad, tipo_evento, descripcion, fecha_evento, horario_texto, es_gratuito, imagen, ubicacion_maps, comentarios } = req.body;
     if (!titulo) {
       return res.status(400).json({ error: 'Falta el título del evento.' });
     }
@@ -386,7 +422,9 @@ app.post('/api/eventos', async (req, res) => {
       horario_texto: horario_texto || '',
       es_gratuito: Boolean(es_gratuito),
       imagen: rutaImagen,
-      ubicacion_maps: ubicacion_maps || {}
+      ubicacion_maps: ubicacion_maps || {},
+      comentarios: [],
+      propietario_id: req.usuario.id
     });
 
     res.status(201).json({ documento: doc });
@@ -396,9 +434,9 @@ app.post('/api/eventos', async (req, res) => {
   }
 });
 
-// ================= RUTAS PUT (EDITAR) =================
+// Ruta PUT
 
-app.put('/api/publicaciones/:id', async (req, res) => {
+app.put('/api/publicaciones/:id', requiereAutenticacion, requiereRol('admin'), async (req, res) => {
   try {
     const actual = await Publicacion.findById(req.params.id);
     if (!actual) return res.status(404).json({ error: 'Publicación no encontrada.' });
@@ -448,7 +486,7 @@ app.put('/api/publicaciones/:id', async (req, res) => {
   }
 });
 
-app.put('/api/productos/:id', async (req, res) => {
+app.put('/api/productos/:id', requiereAutenticacion, requiereRol('admin'), async (req, res) => {
   try {
     const actual = await Producto.findById(req.params.id);
     if (!actual) return res.status(404).json({ error: 'Producto no encontrado.' });
@@ -490,7 +528,7 @@ app.put('/api/productos/:id', async (req, res) => {
   }
 });
 
-app.put('/api/eventos/:id', async (req, res) => {
+app.put('/api/eventos/:id', requiereAutenticacion, requiereRol('admin'), async (req, res) => {
   try {
     const actual = await Evento.findById(req.params.id);
     if (!actual) return res.status(404).json({ error: 'Evento no encontrado.' });
@@ -534,9 +572,9 @@ app.put('/api/eventos/:id', async (req, res) => {
   }
 });
 
-// ================= RUTAS DELETE (ELIMINAR) =================
+// Eliminar
 
-app.delete('/api/publicaciones/:id', async (req, res) => {
+app.delete('/api/publicaciones/:id', requiereAutenticacion, requiereRol('admin'), async (req, res) => {
   try {
     const eliminado = await Publicacion.findByIdAndDelete(req.params.id);
     if (!eliminado) return res.status(404).json({ error: 'Publicación no encontrada.' });
@@ -548,7 +586,7 @@ app.delete('/api/publicaciones/:id', async (req, res) => {
   }
 });
 
-app.delete('/api/productos/:id', async (req, res) => {
+app.delete('/api/productos/:id', requiereAutenticacion, requiereRol('admin'), async (req, res) => {
   try {
     const eliminado = await Producto.findByIdAndDelete(req.params.id);
     if (!eliminado) return res.status(404).json({ error: 'Producto no encontrado.' });
@@ -560,7 +598,7 @@ app.delete('/api/productos/:id', async (req, res) => {
   }
 });
 
-app.delete('/api/eventos/:id', async (req, res) => {
+app.delete('/api/eventos/:id', requiereAutenticacion, requiereRol('admin'), async (req, res) => {
   try {
     const eliminado = await Evento.findByIdAndDelete(req.params.id);
     if (!eliminado) return res.status(404).json({ error: 'Evento no encontrado.' });
@@ -574,45 +612,21 @@ app.delete('/api/eventos/:id', async (req, res) => {
 
 // ==================== PROXY HACIA VIVIAN (CLOUDFLARE ACCESS) ====================
 
-// ==================== PROXY HACIA VIVIAN (CLOUDFLARE ACCESS) ====================
+const OLLAMA_API_URL = config.OLLAMA_API_URL;
 
-const OLLAMA_API_URL = process.env.OLLAMA_API_URL;
-
-const CF_ACCESS_CLIENT_ID = process.env.CF_ACCESS_CLIENT_ID;
-const CF_ACCESS_CLIENT_SECRET = process.env.CF_ACCESS_CLIENT_SECRET;
+const CF_ACCESS_CLIENT_ID = config.CF_ACCESS_CLIENT_ID;
+const CF_ACCESS_CLIENT_SECRET = config.CF_ACCESS_CLIENT_SECRET;
 
 const OLLAMA_TIMEOUT_MS = Number(
-  process.env.OLLAMA_TIMEOUT_MS || 120000
+  config.OLLAMA_TIMEOUT_MS || 120000
 );
 
-// Validar configuracion de Vivian
-if (
-  !CF_ACCESS_CLIENT_ID?.trim() ||
-  !CF_ACCESS_CLIENT_SECRET?.trim()
-) {
-  throw new Error('Faltan las credenciales de Cloudflare Access.');
-}
-
-if (
-  !Number.isSafeInteger(OLLAMA_TIMEOUT_MS) ||
-  OLLAMA_TIMEOUT_MS <= 0 ||
-  OLLAMA_TIMEOUT_MS > 300000
-) {
-  throw new Error('OLLAMA_TIMEOUT_MS no es valido.');
-}
-
-// Verificar destino autorizado
-const ollamaUrl = new URL(OLLAMA_API_URL);
-
-if (
-  ollamaUrl.origin !== 'https://ollama.amkiwi.com' ||
-  ollamaUrl.pathname !== '/api/generate'
-) {
-  throw new Error('OLLAMA_API_URL no esta autorizada.');
-}
+const vivianDisponible = Boolean(CF_ACCESS_CLIENT_ID && CF_ACCESS_CLIENT_SECRET && OLLAMA_API_URL === 'https://ollama.amkiwi.com/api/generate');
 
 // Endpoint de Vivian
-app.post('/api/vivian', async (req, res) => {
+app.post('/api/vivian', rateLimit({ windowMs: 60000, limit: 4 }), async (req, res) => {
+  if (!vivianDisponible) return res.status(503).json({ error: 'Vivian no configurada.' });
+  if (typeof req.body?.prompt !== 'string' || !req.body.prompt.trim() || req.body.prompt.length > 2000) return res.status(400).json({ error: 'Solicitud inválida.' });
   try {
     const response = await fetch(OLLAMA_API_URL, {
       method: 'POST',
@@ -624,7 +638,9 @@ app.post('/api/vivian', async (req, res) => {
       },
 
       body: JSON.stringify({
-        ...req.body,
+        model: 'Vivian',
+        prompt: req.body.prompt,
+        options: { temperature: 0.2, num_predict: 150, num_ctx: 1024 },
         stream: false
       }),
 
@@ -666,13 +682,19 @@ app.post('/api/vivian', async (req, res) => {
   }
 });
 
-
-
-// Server configuration
-const PORT = Number(process.env.PORT || 3000);
-const HOST = process.env.HOST || '127.0.0.1';
-
-// Start HTTP server
-app.listen(PORT, HOST, () => {
-  console.log(`Servidor listo en: http://${HOST}:${PORT}`);
+async function iniciar() {
+  await mongoose.connect(config.MONGODB_URI, { dbName: config.MONGODB_DB_NAME, autoIndex: false, autoCreate: false, serverSelectionTimeoutMS: 10000 });
+  const db = mongoose.connection.db;
+  const estado = await db.command({ connectionStatus: 1 });
+  const roles = estado.authInfo.authenticatedUserRoles;
+  if (db.databaseName !== 'raizviva_dev' || roles.length !== 1 || roles[0].role !== 'readWrite' || roles[0].db !== 'raizviva_dev') throw new Error('Permisos de desarrollo incorrectos.');
+  await Usuario.collection.createIndex({ correo: 1 }, { unique: true });
+  await db.collection('sessions').createIndex({ expires: 1 }, { expireAfterSeconds: 0 });
+  middlewareSesion = crearMiddlewareSesion(config, mongoose.connection.getClient());
+  app.listen(config.PORT, config.HOST, () => console.log(`Servidor listo en http://${config.HOST}:${config.PORT}`));
+}
+iniciar().catch(async error => {
+  console.error('Arranque rechazado:', error.name);
+  await mongoose.disconnect();
+  process.exitCode = 1;
 });

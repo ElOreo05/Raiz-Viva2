@@ -26,11 +26,11 @@
 
         <nav>
             <ul>
-                <li><a href="#registro" id="nav-registro" class="nav-registro" onclick="abrirModalRegistroManual(event)"><span class="nav-bullet b-claret"></span>☆ REGISTRO ☆</a></li>
-                <li><a href="#login" id="nav-login" class="nav-registro" onclick="abrirModalLoginManual(event)"><span class="nav-bullet b-lime"></span>Iniciar sesión</a></li>
-                <li><a href="#eventos" onclick="abrirModalTipoRequerido(event, 'evento')"><span class="nav-bullet b-orange"></span>Eventos</a></li>
-                <li><a href="#productos" onclick="abrirModalTipoRequerido(event, 'producto')"><span class="nav-bullet b-blue"></span>Productos</a></li>
-                <li><a href="#publicar" onclick="abrirModalTipoRequerido(event, 'publicacion')"><span class="nav-bullet b-lime"></span>Publicar</a></li>
+                <li><a href="#registro" id="nav-registro" class="nav-registro" data-rv-click="rv-14"><span class="nav-bullet b-claret"></span>☆ REGISTRO ☆</a></li>
+                <li><a href="#login" id="nav-login" class="nav-registro" data-rv-click="rv-15"><span class="nav-bullet b-lime"></span>Iniciar sesión</a></li>
+                <li><a href="#eventos" data-rv-click="rv-16"><span class="nav-bullet b-orange"></span>Eventos</a></li>
+                <li><a href="#productos" data-rv-click="rv-17"><span class="nav-bullet b-blue"></span>Productos</a></li>
+                <li><a href="#publicar" data-rv-click="rv-18"><span class="nav-bullet b-lime"></span>Publicar</a></li>
                 <li><a href="/index.html" class="nav-special">← Inicio</a></li>
             </ul>
         </nav>
@@ -103,10 +103,10 @@
 
             <!-- Filtros rápidos de noticias -->
             <div class="news-filters" role="group" aria-label="Filtrar noticias por categoría">
-                <button type="button" class="filter-btn active" onclick="filtrarNoticias('todas', this)">Todas</button>
-                <button type="button" class="filter-btn" onclick="filtrarNoticias('hallazgo', this)">Hallazgos</button>
-                <button type="button" class="filter-btn" onclick="filtrarNoticias('lengua', this)">Lengua</button>
-                <button type="button" class="filter-btn" onclick="filtrarNoticias('tradicion', this)">Tradición</button>
+                <button type="button" class="filter-btn active" data-rv-click="rv-19">Todas</button>
+                <button type="button" class="filter-btn" data-rv-click="rv-20">Hallazgos</button>
+                <button type="button" class="filter-btn" data-rv-click="rv-21">Lengua</button>
+                <button type="button" class="filter-btn" data-rv-click="rv-22">Tradición</button>
             </div>
 
             <div class="news-feed" id="contenedor-noticias">
@@ -126,8 +126,8 @@
                             </div>
 
                             <div class="news-actions">
-                                <button type="button" class="btn" onclick="alternarNoticia(this)">LEER MÁS</button>
-                                <button type="button" class="btn btn-vivian-nota" onclick="consultarNotaAVivian('Pinturas rupestres encontradas en Santiago Tianguistenco')">✨ Preguntar a Vivian</button>
+                                <button type="button" class="btn" data-rv-click="rv-23">LEER MÁS</button>
+                                <button type="button" class="btn btn-vivian-nota" data-rv-click="rv-24">✨ Preguntar a Vivian</button>
                             </div>
                         </div>
                     </div>
@@ -148,8 +148,8 @@
                             </div>
 
                             <div class="news-actions">
-                                <button type="button" class="btn" onclick="alternarNoticia(this)">LEER MÁS</button>
-                                <button type="button" class="btn btn-vivian-nota" onclick="consultarNotaAVivian('Talleres comunitarios de transmisión oral en lenguas originarias')">✨ Preguntar a Vivian</button>
+                                <button type="button" class="btn" data-rv-click="rv-23">LEER MÁS</button>
+                                <button type="button" class="btn btn-vivian-nota" data-rv-click="rv-25">✨ Preguntar a Vivian</button>
                             </div>
                         </div>
                     </div>
@@ -170,8 +170,8 @@
                             </div>
 
                             <div class="news-actions">
-                                <button type="button" class="btn" onclick="alternarNoticia(this)">LEER MÁS</button>
-                                <button type="button" class="btn btn-vivian-nota" onclick="consultarNotaAVivian('Resguardo de semillas nativas y saberes de la milpa en el Estado de México')">✨ Preguntar a Vivian</button>
+                                <button type="button" class="btn" data-rv-click="rv-23">LEER MÁS</button>
+                                <button type="button" class="btn btn-vivian-nota" data-rv-click="rv-26">✨ Preguntar a Vivian</button>
                             </div>
                         </div>
                     </div>
@@ -236,7 +236,7 @@
     </footer>
 
     <!-- ================= CHAT FLOTANTE DE VIVIAN ================= -->
-    <button id="chat-flotante-btn" onclick="toggleChat()" title="Hablar con Vivian">
+    <button id="chat-flotante-btn" data-rv-click="rv-1" title="Hablar con Vivian">
         <img src="/assets/images/V1.png" alt="Vivian IA" class="vivian-btn-img">
     </button>
 
@@ -247,12 +247,12 @@
                 <span class="dot lime"></span>
                 <span>VIVIAN // ASISTENTE IA</span>
             </div>
-            <button class="cerrar-btn" onclick="toggleChat()">✕</button>
+            <button class="cerrar-btn" data-rv-click="rv-1">✕</button>
         </div>
 
         <div class="cuerpo-chat">
             <div id="respuestas-historial" class="mensajes-container">
-                <div class="mensaje-ia-con-avatar" style="margin-bottom: 12px;">
+                <div class="mensaje-ia-con-avatar" data-rv-style="s1">
                     <img src="/assets/images/V1.png" alt="Vivian" class="vivian-avatar-mini">
                     <p class="mensaje-ia">¡Hola! Soy Vivian, tu asistente editorial en Raíz-Chii-Kawa. ¿Sobre qué noticia o hallazgo quieres conversar hoy?</p>
                 </div>
@@ -261,12 +261,12 @@
 
         <div class="footer-chat">
             <textarea id="prompt-ia" placeholder="Escribe tu consulta..."></textarea>
-            <button id="btn-enviar" onclick="enviarAVivian()">ENVIAR</button>
+            <button id="btn-enviar" data-rv-click="rv-2">ENVIAR</button>
         </div>
     </div>
 
     <!-- ================= TRADUCTOR FLOTANTE DE LENGUAS ORIGINARIAS ================= -->
-    <button id="traductor-flotante-btn" onclick="toggleTraductor()" title="Traductor de Lenguas Indígenas">
+    <button id="traductor-flotante-btn" data-rv-click="rv-3" title="Traductor de Lenguas Indígenas">
         <img src="/assets/images/CHT.png" alt="Traductor de lenguas" class="traductor-btn-img">
     </button>
 
@@ -277,7 +277,7 @@
                 <span class="dot orange"></span>
                 <span>LENGUAS VIVAS // TRADUCTOR</span>
             </div>
-            <button class="cerrar-btn" onclick="toggleTraductor()">✕</button>
+            <button class="cerrar-btn" data-rv-click="rv-3">✕</button>
         </div>
 
         <div class="cuerpo-traductor">
@@ -299,7 +299,7 @@
 
             <textarea id="texto-traducir" maxlength="180" placeholder="Escribe una palabra o frase corta..."></textarea>
 
-            <button id="btn-traducir" onclick="traducirLengua()">TRADUCIR</button>
+            <button id="btn-traducir" data-rv-click="rv-4">TRADUCIR</button>
 
             <div id="resultado-traduccion" class="caja-resultado-traduccion traductor-respuesta-box">
                 <img src="/assets/images/CHT.png" alt="Traductor" class="traductor-avatar-mini">
@@ -314,8 +314,8 @@
             <span class="pod-badge">AUDIO // MEMORIA SONORA</span>
             <div class="pod-header-actions">
                 <span class="pod-status" id="pod-estado">LISTO</span>
-                <button type="button" class="pod-mini-btn" onclick="togglePlaylist()" title="Ver lista de pistas">☰</button>
-                <button type="button" class="pod-mini-btn" onclick="toggleMinimizarPod()" title="Minimizar / Expandir">—</button>
+                <button type="button" class="pod-mini-btn" data-rv-click="rv-5" title="Ver lista de pistas">☰</button>
+                <button type="button" class="pod-mini-btn" data-rv-click="rv-6" title="Minimizar / Expandir">—</button>
             </div>
         </div>
 
@@ -357,11 +357,11 @@
                 <div class="speaker-grille" aria-hidden="true"></div>
 
                 <div class="pod-btn-group">
-                    <button type="button" id="btn-shuffle" onclick="toggleAleatorio()" title="Modo aleatorio">🔀</button>
-                    <button type="button" onclick="controlarReproductor('prev')" title="Anterior">⏮</button>
-                    <button type="button" class="btn-main" id="btn-play-pause" onclick="controlarReproductor('play')" title="Reproducir / Pausar">▶</button>
-                    <button type="button" onclick="controlarReproductor('next')" title="Siguiente">⏭</button>
-                    <button type="button" onclick="controlarReproductor('stop')" title="Detener">⏹</button>
+                    <button type="button" id="btn-shuffle" data-rv-click="rv-7" title="Modo aleatorio">🔀</button>
+                    <button type="button" data-rv-click="rv-8" title="Anterior">⏮</button>
+                    <button type="button" class="btn-main" id="btn-play-pause" data-rv-click="rv-9" title="Reproducir / Pausar">▶</button>
+                    <button type="button" data-rv-click="rv-10" title="Siguiente">⏭</button>
+                    <button type="button" data-rv-click="rv-11" title="Detener">⏹</button>
                 </div>
 
                 <div class="pod-vol-wrap" title="Volumen">
@@ -376,11 +376,11 @@
             </div>
         </div>
 
-        <div id="youtube-player-container" style="display:none;"></div>
+        <div id="youtube-player-container" data-rv-style="s2"></div>
     </aside>
 
     <!-- MODAL 1: REGISTRO DE USUARIO (colección: usuarios) -->
-    <div id="modal-registro-usuario" class="modal-overlay modal-oculto" onclick="cerrarModalFondoGenerico(event, 'modal-registro-usuario')">
+    <div id="modal-registro-usuario" class="modal-overlay modal-oculto" data-rv-click="rv-27">
         <div class="modal-ventana">
             <div class="modal-header">
                 <div class="chat-title-group">
@@ -391,11 +391,11 @@
                     </span>
                     <span>☆ REGISTRO DE USUARIO // RAÍZ VIVA</span>
                 </div>
-                <button type="button" class="cerrar-btn" onclick="cerrarModalPorId('modal-registro-usuario')">✕</button>
+                <button type="button" class="cerrar-btn" data-rv-click="rv-28">✕</button>
             </div>
 
-            <form id="form-registro-usuario" class="modal-cuerpo form-noticia-grid" onsubmit="registrarUsuario(event)">
-                <p class="section-intro" style="margin-bottom: 0.4rem;">
+            <form id="form-registro-usuario" class="modal-cuerpo form-noticia-grid" data-rv-submit="rv-29">
+                <p class="section-intro" data-rv-style="s3">
                     Regístrate para agregar un <strong>Evento</strong>, <strong>Producto</strong> o <strong>Publicación</strong>.
                 </p>
 
@@ -419,7 +419,7 @@
                 <p id="estado-registro-usuario" class="estado-form-noticia" aria-live="polite"></p>
 
                 <div class="modal-footer-acciones">
-                    <button type="button" class="btn btn-secundario" onclick="cerrarModalPorId('modal-registro-usuario')">Cancelar</button>
+                    <button type="button" class="btn btn-secundario" data-rv-click="rv-28">Cancelar</button>
                     <button type="submit" id="btn-registrar-usuario" class="btn">Registrarme</button>
                 </div>
             </form>
@@ -427,7 +427,7 @@
     </div>
 
     <!-- MODAL INICIAR SESIÓN (colección: usuarios) -->
-    <div id="modal-login-usuario" class="modal-overlay modal-oculto" onclick="cerrarModalFondoGenerico(event, 'modal-login-usuario')">
+    <div id="modal-login-usuario" class="modal-overlay modal-oculto" data-rv-click="rv-30">
         <div class="modal-ventana">
             <div class="modal-header">
                 <div class="chat-title-group">
@@ -438,11 +438,11 @@
                     </span>
                     <span>INICIAR SESIÓN // RAÍZ VIVA</span>
                 </div>
-                <button type="button" class="cerrar-btn" onclick="cerrarModalPorId('modal-login-usuario')">✕</button>
+                <button type="button" class="cerrar-btn" data-rv-click="rv-31">✕</button>
             </div>
 
-            <form id="form-login-usuario" class="modal-cuerpo form-noticia-grid" onsubmit="iniciarSesionUsuario(event)">
-                <p class="section-intro" style="margin-bottom: 0.4rem;">
+            <form id="form-login-usuario" class="modal-cuerpo form-noticia-grid" data-rv-submit="rv-32">
+                <p class="section-intro" data-rv-style="s3">
                     Inicia sesión con tu cuenta registrada para publicar un <strong>Evento</strong>, <strong>Producto</strong> o <strong>Publicación</strong>.
                 </p>
 
@@ -459,7 +459,7 @@
                 <p id="estado-login-usuario" class="estado-form-noticia" aria-live="polite"></p>
 
                 <div class="modal-footer-acciones">
-                    <button type="button" class="btn btn-secundario" onclick="cerrarModalPorId('modal-login-usuario')">Cancelar</button>
+                    <button type="button" class="btn btn-secundario" data-rv-click="rv-31">Cancelar</button>
                     <button type="submit" id="btn-login-usuario" class="btn">Entrar</button>
                 </div>
             </form>
@@ -467,7 +467,7 @@
     </div>
 
     <!-- MODAL 2: CREAR PUBLICACIÓN, PRODUCTO O EVENTO -->
-    <div id="modal-crear-contenido" class="modal-overlay modal-oculto" onclick="cerrarModalFondoGenerico(event, 'modal-crear-contenido')">
+    <div id="modal-crear-contenido" class="modal-overlay modal-oculto" data-rv-click="rv-33">
         <div class="modal-ventana">
             <div class="modal-header">
                 <div class="chat-title-group">
@@ -478,14 +478,14 @@
                     </span>
                     <span>NUEVO REGISTRO // RAÍZ VIVA</span>
                 </div>
-                <button type="button" class="cerrar-btn" onclick="cerrarModalPorId('modal-crear-contenido')">✕</button>
+                <button type="button" class="cerrar-btn" data-rv-click="rv-34">✕</button>
             </div>
 
-            <form id="form-crear-contenido" class="modal-cuerpo form-noticia-grid" onsubmit="guardarContenidoEnBD(event)">
+            <form id="form-crear-contenido" class="modal-cuerpo form-noticia-grid" data-rv-submit="rv-35">
                 <div class="fila-dos-campos">
                     <label class="campo-form">
                         <span>Tipo</span>
-                        <select id="contenido-tipo" required onchange="ajustarCamposPorTipo()">
+                        <select id="contenido-tipo" required data-rv-change="rv-36">
                             <option value="publicacion">Publicación</option>
                             <option value="producto">Producto</option>
                             <option value="evento">Evento</option>
@@ -515,7 +515,7 @@
                     </label>
                 </div>
 
-                <div class="fila-dos-campos" id="fila-campos-c" style="display: none;">
+                <div class="fila-dos-campos" id="fila-campos-c" data-rv-style="s4">
                     <label class="campo-form" id="grupo-campo-c1">
                         <span id="etiqueta-campo-c1">Fecha del evento</span>
                         <input type="date" id="contenido-campo-c1">
@@ -532,9 +532,9 @@
 
                 <label class="campo-form">
                     <span>Fotografía (opcional)</span>
-                    <input type="file" id="contenido-imagen" accept="image/*" onchange="previsualizarImagen(event)">
-                    <div id="preview-imagen-wrap" style="display: none; margin-top: 6px;">
-                        <img id="preview-imagen-contenido" src="" alt="Vista previa" style="max-height: 140px; width: auto; border: 2px solid #1e191a; box-shadow: 3px 3px 0px #1e191a;">
+                    <input type="file" id="contenido-imagen" accept="image/*" data-rv-change="rv-37">
+                    <div id="preview-imagen-wrap" data-rv-style="s5" data-rv-extra="s5">
+                        <img id="preview-imagen-contenido" src="" alt="Vista previa" data-rv-style="s6">
                     </div>
                 </label>
 
@@ -546,7 +546,7 @@
                 <p id="estado-crear-contenido" class="estado-form-noticia" aria-live="polite"></p>
 
                 <div class="modal-footer-acciones">
-                    <button type="button" class="btn btn-secundario" onclick="cerrarModalPorId('modal-crear-contenido')">Cancelar</button>
+                    <button type="button" class="btn btn-secundario" data-rv-click="rv-34">Cancelar</button>
                     <button type="submit" id="btn-guardar-contenido" class="btn">Publicar</button>
                 </div>
             </form>

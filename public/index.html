@@ -375,7 +375,7 @@
     </footer>
 
     <!-- Chat Flotante de Vivian -->
-    <button id="chat-flotante-btn" onclick="toggleChat()" title="Hablar con Vivian">
+    <button id="chat-flotante-btn" data-rv-click="rv-1" title="Hablar con Vivian">
         <img src="/assets/images/V1.png" alt="Vivian IA" class="vivian-btn-img">
     </button>
 
@@ -386,12 +386,12 @@
                 <span class="dot lime"></span>
                 <span>VIVIAN // ASISTENTE IA</span>
             </div>
-            <button class="cerrar-btn" onclick="toggleChat()">✕</button>
+            <button class="cerrar-btn" data-rv-click="rv-1">✕</button>
         </div>
 
         <div class="cuerpo-chat">
             <div id="respuestas-historial" class="mensajes-container">
-                <div class="mensaje-ia-con-avatar" style="margin-bottom: 12px;">
+                <div class="mensaje-ia-con-avatar" data-rv-style="s1">
                     <img src="/assets/images/V1.png" alt="Vivian" class="vivian-avatar-mini">
                     <p class="mensaje-ia">¡Hola! Soy Vivian, tu asistente editorial en Raíz Viva. ¿Sobre qué pueblo, tradición o tema quieres conversar hoy?</p>
                 </div>
@@ -400,12 +400,12 @@
 
         <div class="footer-chat">
             <textarea id="prompt-ia" placeholder="Escribe tu consulta..."></textarea>
-            <button id="btn-enviar" onclick="enviarAVivian()">ENVIAR</button>
+            <button id="btn-enviar" data-rv-click="rv-2">ENVIAR</button>
         </div>
     </div>
 
     <!-- ================= TRADUCTOR FLOTANTE DE LENGUAS ORIGINARIAS ================= -->
-    <button id="traductor-flotante-btn" onclick="toggleTraductor()" title="Traductor de Lenguas Indígenas">
+    <button id="traductor-flotante-btn" data-rv-click="rv-3" title="Traductor de Lenguas Indígenas">
         <img src="/assets/images/CHT.png" alt="Traductor de lenguas" class="traductor-btn-img">
     </button>
 
@@ -416,7 +416,7 @@
                 <span class="dot orange"></span>
                 <span>LENGUAS VIVAS // TRADUCTOR</span>
             </div>
-            <button class="cerrar-btn" onclick="toggleTraductor()">✕</button>
+            <button class="cerrar-btn" data-rv-click="rv-3">✕</button>
         </div>
 
         <div class="cuerpo-traductor">
@@ -438,7 +438,7 @@
 
             <textarea id="texto-traducir" maxlength="180" placeholder="Escribe una palabra o frase corta..."></textarea>
 
-            <button id="btn-traducir" onclick="traducirLengua()">TRADUCIR</button>
+            <button id="btn-traducir" data-rv-click="rv-4">TRADUCIR</button>
 
             <div id="resultado-traduccion" class="caja-resultado-traduccion traductor-respuesta-box">
                 <img src="/assets/images/CHT.png" alt="Traductor" class="traductor-avatar-mini">
@@ -453,8 +453,8 @@
             <span class="pod-badge">AUDIO // MEMORIA SONORA</span>
             <div class="pod-header-actions">
                 <span class="pod-status" id="pod-estado">LISTO</span>
-                <button type="button" class="pod-mini-btn" onclick="togglePlaylist()" title="Ver lista de pistas">☰</button>
-                <button type="button" class="pod-mini-btn" onclick="toggleMinimizarPod()" title="Minimizar / Expandir">—</button>
+                <button type="button" class="pod-mini-btn" data-rv-click="rv-5" title="Ver lista de pistas">☰</button>
+                <button type="button" class="pod-mini-btn" data-rv-click="rv-6" title="Minimizar / Expandir">—</button>
             </div>
         </div>
 
@@ -499,11 +499,11 @@
                 <div class="speaker-grille" aria-hidden="true"></div>
 
                 <div class="pod-btn-group">
-                    <button type="button" id="btn-shuffle" onclick="toggleAleatorio()" title="Modo aleatorio">🔀</button>
-                    <button type="button" onclick="controlarReproductor('prev')" title="Anterior">⏮</button>
-                    <button type="button" class="btn-main" id="btn-play-pause" onclick="controlarReproductor('play')" title="Reproducir / Pausar">▶</button>
-                    <button type="button" onclick="controlarReproductor('next')" title="Siguiente">⏭</button>
-                    <button type="button" onclick="controlarReproductor('stop')" title="Detener">⏹</button>
+                    <button type="button" id="btn-shuffle" data-rv-click="rv-7" title="Modo aleatorio">🔀</button>
+                    <button type="button" data-rv-click="rv-8" title="Anterior">⏮</button>
+                    <button type="button" class="btn-main" id="btn-play-pause" data-rv-click="rv-9" title="Reproducir / Pausar">▶</button>
+                    <button type="button" data-rv-click="rv-10" title="Siguiente">⏭</button>
+                    <button type="button" data-rv-click="rv-11" title="Detener">⏹</button>
                 </div>
 
                 <div class="pod-vol-wrap" title="Volumen">
@@ -519,11 +519,11 @@
             </div>
         </div>
 
-        <div id="youtube-player-container" style="display:none;"></div>
+        <div id="youtube-player-container" data-rv-style="s2"></div>
     </aside>
 
     <!-- MODAL DE FICHA EDITORIAL -->
-    <div id="modal-ficha" class="modal-overlay modal-oculto" onclick="cerrarModalFondo(event)">
+    <div id="modal-ficha" class="modal-overlay modal-oculto" data-rv-click="rv-12">
         <div class="modal-ventana">
             <div class="modal-header">
                 <div class="chat-title-group">
@@ -534,7 +534,7 @@
                     </span>
                     <span id="modal-categoria">ARCHIVO // DETALLE</span>
                 </div>
-                <button class="cerrar-btn" onclick="cerrarModal()">✕</button>
+                <button class="cerrar-btn" data-rv-click="rv-13">✕</button>
             </div>
             <div class="modal-cuerpo">
                 <span id="modal-etiqueta" class="section-tag tag-claret">FICHA TÉCNICA</span>

@@ -1890,3 +1890,22 @@ nav a.nav-registro:hover {
         grid-template-columns: 1fr;
     }
 }
+[data-rv-style="s1"] { margin-bottom: 12px; }
+
+[data-rv-style="s3"] { margin-bottom: 0.4rem; }
+
+[data-rv-extra="s5"] {  margin-top: 6px; }
+
+[data-rv-style="s6"] { max-height: 140px; width: auto; border: 2px solid #1e191a; box-shadow: 3px 3px 0px #1e191a; }
+
+.rv-dynamic-1 { background: #F29E05; border: 1.5px solid #1e191a; box-shadow: 3px 3px 0px #1e191a; padding: 8px 12px; font-size: 0.9rem; display: inline-block; color: #1e191a; text-align: left; }
+
+.rv-dynamic-2 {  margin-top: 10px; padding: 10px; border: 1.5px solid #1e191a; background: #fffdf7; }
+
+.rv-dynamic-3 { margin: 0 0 6px 0; font-size: 0.85rem; border-bottom: 1px dashed rgba(30,25,26,0.25); padding-bottom: 4px; }
+
+.rv-dynamic-4 {  margin-bottom: 8px; padding: 8px 10px; border: 1.5px solid #1e191a; background: #ffd6d6; color: #7a1414; font-size: 0.85rem; font-weight: 700; box-shadow: 2px 2px 0px #1e191a; }
+
+.rv-dynamic-5 { display: flex; gap: 6px; flex-wrap: wrap; }
+
+.rv-dynamic-6 { flex: 1; min-width: 160px; padding: 6px 8px; border: 1.5px solid #1e191a; font-size: 0.85rem; }

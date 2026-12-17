@@ -60,3 +60,12 @@ credentials/
 # Secret scanning reports
 gitleaks-report.json
 gitleaks-report.sarif
+
+# Runtime storage by environment
+/storage/development/
+/storage/production/
+/storage/test/
+
+# Legacy neural moderation V1 binaries
+/rn/raiz-viva-moderacion-ia-main/modelo_moderacion.keras
+/rn/raiz-viva-moderacion-ia-main/vectorizador.pickle

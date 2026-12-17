@@ -46,7 +46,7 @@ async function enviarAVivian() {
     contenedorUsuario.style.marginBottom = '12px';
 
     const globoUsuario = document.createElement('span');
-    globoUsuario.style.cssText = 'background: #F29E05; border: 1.5px solid #1e191a; box-shadow: 3px 3px 0px #1e191a; padding: 8px 12px; font-size: 0.9rem; display: inline-block; color: #1e191a; text-align: left;';
+    globoUsuario.classList.add("rv-dynamic-1");
     globoUsuario.textContent = textoPregunta;
 
     contenedorUsuario.appendChild(globoUsuario);
@@ -190,7 +190,7 @@ if (textoTraducirEl) {
     });
 }
 
-// ================= REPRODUCTOR POD (AUDIO LOCAL EN /assets/audio/) =================
+// AUDIO LOCAL
 const PISTAS_CULTURALES = [
   {
     src: '/assets/audio/Joji - Last of a Dying Breed (Visualizer) [85UJ8Rvfj9g].mp3',
@@ -226,12 +226,16 @@ function actualizarEstadoUI(textoEstado, reproduciendo) {
 function renderizarPlaylist() {
     const lista = document.getElementById('lista-pistas-ui');
     if (!lista) return;
-    lista.innerHTML = '';
+    lista.replaceChildren();
 
     PISTAS_CULTURALES.forEach((pista, idx) => {
         const li = document.createElement('li');
         if (idx === indicePista) li.classList.add('pista-activa');
-        li.innerHTML = `<span>${String(idx + 1).padStart(2, '0')}. ${pista.titulo}</span><span>${idx === indicePista ? '▶' : ''}</span>`;
+        const etiqueta = document.createElement('span');
+        etiqueta.textContent = `${String(idx + 1).padStart(2, '0')}. ${pista.titulo}`;
+        const indicador = document.createElement('span');
+        indicador.textContent = idx === indicePista ? '▶' : '';
+        li.append(etiqueta, indicador);
         li.onclick = () => cargarPista(idx, true);
         lista.appendChild(li);
     });
@@ -396,7 +400,7 @@ audioPod.addEventListener('error', () => {
 
 pintarInfoPista();
 
-// ================= ARRASTRAR REPRODUCTOR POD POR LA PANTALLA =================
+// FUNCION DE ARRASTRE DEL REPRODUCTOR
 (function habilitarArrastrePod() {
     const pod = document.querySelector('.raiz-pod');
     const manija = document.querySelector('.pod-header');
@@ -447,7 +451,7 @@ pintarInfoPista();
     manija.addEventListener('pointercancel', detenerArrastre);
 })();
 
-// ================= LÓGICA DE MODAL PARA TARJETAS =================
+// LOGICA DE LAS TARJETAS
 const FICHAS_EDITORIALES = {
     "Entre montañas y milpas": {
         categoria: "01 // PUEBLOS INDÍGENAS",
@@ -581,7 +585,7 @@ document.addEventListener('keydown', (e) => {
 
 inicializarModalesTarjetas();
 
-// ================= FUNCIONES DE NOTICIAS (RAÍZ-CHII-KAWA) =================
+// FUNCIONES DE NOTICIAS
 function alternarNoticia(boton) {
     const tarjeta = boton.closest('.news-horizontal-card');
     if (!tarjeta) return;
@@ -614,7 +618,7 @@ function consultarNotaAVivian(tema) {
     }
 }
 
-// ================= IMAGEN (VISTA PREVIA + COMPRESIÓN) =================
+// VISTA PREVIA DE IMAGEN ANTES DE SUBIR
 let imagenBase64Actual = '';
 
 function previsualizarImagen(event) {
@@ -664,6 +668,8 @@ function limpiarPreviewImagen() {
 // ================= SESIÓN + REGISTRO + PUBLICACIONES / PRODUCTOS / EVENTOS =================
 const CLAVE_SESION_ACTUAL = 'raiz_viva_sesion_activa';
 let tipoPendienteTrasSesion = 'publicacion';
+let origenTrasSesion = 'crear'; // 'crear' o 'comentario'
+let inputComentarioPendiente = null;
 
 function obtenerUsuarioActual() {
     try {
@@ -678,7 +684,11 @@ function guardarSesionActiva(usuario) {
     sessionStorage.setItem(CLAVE_SESION_ACTUAL, JSON.stringify(usuario));
 }
 
-function cerrarSesionLocal() {
+async function cerrarSesionLocal() {
+    try {
+        const res = await fetch('/api/logout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+        if (!res.ok) throw new Error();
+    } catch { alert('No se pudo cerrar la sesión. Intenta nuevamente.'); return; }
     sessionStorage.removeItem(CLAVE_SESION_ACTUAL);
     actualizarBotonRegistroUI();
 }
@@ -690,7 +700,8 @@ function actualizarBotonRegistroUI() {
 
     if (linkReg) {
         if (usuario && usuario.nombre) {
-            linkReg.innerHTML = `<span class="nav-bullet b-claret"></span>☆ ${usuario.nombre} ☆`;
+            linkReg.innerHTML = '<span class="nav-bullet b-claret"></span>';
+            linkReg.append(document.createTextNode(`☆ ${usuario.nombre} ☆`));
         } else {
             linkReg.innerHTML = `<span class="nav-bullet b-claret"></span>☆ REGISTRO ☆`;
         }
@@ -728,8 +739,33 @@ function cerrarModalFondoGenerico(event, id) {
     }
 }
 
+function continuarTrasAutenticacion(usuario) {
+    cerrarModalPorId('modal-registro-usuario');
+    cerrarModalPorId('modal-login-usuario');
+
+    if (origenTrasSesion === 'comentario') {
+        origenTrasSesion = 'crear';
+        if (inputComentarioPendiente) {
+            inputComentarioPendiente.focus();
+            inputComentarioPendiente = null;
+        }
+        return;
+    }
+
+    const selectTipo = document.getElementById('contenido-tipo');
+    if (selectTipo) selectTipo.value = tipoPendienteTrasSesion || 'publicacion';
+    ajustarCamposPorTipo();
+
+    const estadoCont = document.getElementById('estado-crear-contenido');
+    if (estadoCont) estadoCont.textContent = `Sesión iniciada como: ${usuario.nombre}`;
+    abrirModalPorId('modal-crear-contenido');
+}
+
 function abrirModalRegistroManual(event) {
     if (event) event.preventDefault();
+    if (event && event.isTrusted) {
+        origenTrasSesion = 'crear';
+    }
     const estadoReg = document.getElementById('estado-registro-usuario');
     if (estadoReg) estadoReg.textContent = '';
     abrirModalPorId('modal-registro-usuario');
@@ -737,6 +773,7 @@ function abrirModalRegistroManual(event) {
 
 function abrirModalLoginManual(event) {
     if (event) event.preventDefault();
+    origenTrasSesion = 'crear';
     const estadoLogin = document.getElementById('estado-login-usuario');
     if (estadoLogin) estadoLogin.textContent = '';
     abrirModalPorId('modal-login-usuario');
@@ -745,12 +782,13 @@ function abrirModalLoginManual(event) {
 function abrirModalTipoRequerido(event, tipo) {
     if (event) event.preventDefault();
     tipoPendienteTrasSesion = tipo || 'publicacion';
+    origenTrasSesion = 'crear';
 
     const usuario = obtenerUsuarioActual();
     if (!usuario || !usuario.correo) {
         const estadoLogin = document.getElementById('estado-login-usuario');
         if (estadoLogin) {
-            estadoLogin.textContent = `Inicia sesión para agregar un(a) ${tipoPendienteTrasSesion}.`;
+            estadoLogin.textContent = `Inicia sesión o regístrate para agregar un(a) ${tipoPendienteTrasSesion}.`;
         }
         abrirModalPorId('modal-login-usuario');
         return;
@@ -845,8 +883,7 @@ async function registrarUsuario(event) {
     const payload = {
         nombre: document.getElementById('usuario-nombre').value.trim(),
         correo: document.getElementById('usuario-correo').value.trim(),
-        password: document.getElementById('usuario-password').value,
-        rol: 'usuario'
+        password: document.getElementById('usuario-password').value
     };
 
     if (btn) btn.disabled = true;
@@ -863,23 +900,12 @@ async function registrarUsuario(event) {
             throw new Error(data.error || 'No se pudo completar el registro');
         }
 
-        const usuarioGuardado = data.usuario || {
-            nombre: payload.nombre,
-            correo: payload.correo,
-            rol: payload.rol
-        };
+        const usuarioGuardado = data.usuario;
+        if (!usuarioGuardado?.id) throw new Error('Respuesta de sesión inválida.');
         guardarSesionActiva(usuarioGuardado);
         actualizarBotonRegistroUI();
         document.getElementById('form-registro-usuario')?.reset();
-        cerrarModalPorId('modal-registro-usuario');
-
-        const selectTipo = document.getElementById('contenido-tipo');
-        if (selectTipo) selectTipo.value = tipoPendienteTrasSesion || 'publicacion';
-        ajustarCamposPorTipo();
-
-        const estadoCont = document.getElementById('estado-crear-contenido');
-        if (estadoCont) estadoCont.textContent = `Sesión iniciada como: ${usuarioGuardado.nombre}`;
-        abrirModalPorId('modal-crear-contenido');
+        continuarTrasAutenticacion(usuarioGuardado);
     } catch (error) {
         console.error('Error al registrar usuario:', error);
         if (estado) estado.textContent = `❌ ${error.message}`;
@@ -913,24 +939,23 @@ async function iniciarSesionUsuario(event) {
         }
 
         const usuarioActivo = data.usuario;
+        if (!usuarioActivo?.id) throw new Error('Respuesta de sesión inválida.');
         guardarSesionActiva(usuarioActivo);
         actualizarBotonRegistroUI();
         document.getElementById('form-login-usuario')?.reset();
-        cerrarModalPorId('modal-login-usuario');
-
-        const selectTipo = document.getElementById('contenido-tipo');
-        if (selectTipo) selectTipo.value = tipoPendienteTrasSesion || 'publicacion';
-        ajustarCamposPorTipo();
-
-        const estadoCont = document.getElementById('estado-crear-contenido');
-        if (estadoCont) estadoCont.textContent = `Sesión iniciada como: ${usuarioActivo.nombre}`;
-        abrirModalPorId('modal-crear-contenido');
+        continuarTrasAutenticacion(usuarioActivo);
     } catch (error) {
         console.error('Error al iniciar sesión:', error);
         if (estado) estado.textContent = `❌ ${error.message}`;
     } finally {
         if (btn) btn.disabled = false;
     }
+}
+
+function obtenerRutaComentarioPorTipo(tipo, id) {
+    if (tipo === 'evento') return `/api/eventos/${id}/comentarios`;
+    if (tipo === 'producto') return `/api/productos/${id}/comentarios`;
+    return `/api/publicaciones/${id}/comentarios`;
 }
 
 function crearTarjetaDesdeMongo(doc, tipo) {
@@ -984,7 +1009,11 @@ function crearTarjetaDesdeMongo(doc, tipo) {
     cardContent.className = 'card-content';
 
     const img = document.createElement('img');
-    img.src = imagen;
+    const rutaImagen = typeof imagen === 'string' ? imagen : '';
+    const rutaSegura = /^\/?img\/uploads\/\d+-(?:pub|prod|ev|img)-\d+\.(?:jpg|jpeg|png|webp|gif)$/i.test(rutaImagen)
+        || /^\/assets\/images\/[a-zA-Z0-9_.-]+\.(?:jpg|jpeg|png|webp|gif)$/i.test(rutaImagen);
+    img.src = rutaSegura ? '/' + rutaImagen.replace(/^\//, '') : '/assets/images/L.png';
+    img.addEventListener('error', () => { img.src = '/assets/images/L.png'; }, { once: true });
     img.alt = titulo;
     img.className = 'news-thumb';
 
@@ -1022,14 +1051,178 @@ function crearTarjetaDesdeMongo(doc, tipo) {
     btnVivian.textContent = '✨ Preguntar a Vivian';
     btnVivian.onclick = function () { consultarNotaAVivian(titulo); };
 
+    const comentariosLista = Array.isArray(doc.comentarios) ? doc.comentarios : [];
+    const panelComentarios = document.createElement('div');
+    panelComentarios.className = 'comentarios-panel';
+    panelComentarios.classList.add("rv-dynamic-2"); panelComentarios.style.display = "none";
+
+    const listaComentariosEl = document.createElement('div');
+    listaComentariosEl.style.marginBottom = '8px';
+
+    const btnComentarios = document.createElement('button');
+    btnComentarios.type = 'button';
+    btnComentarios.className = 'btn btn-secundario';
+
+    let totalComentarios = comentariosLista.length;
+    function actualizarContadorComentarios() {
+        btnComentarios.textContent = `💬 Comentarios (${totalComentarios})`;
+    }
+    actualizarContadorComentarios();
+
+    function agregarComentarioVisual(comentarioObj) {
+        const item = document.createElement('p');
+        item.classList.add("rv-dynamic-3");
+        const autorStrong = document.createElement('strong');
+        autorStrong.textContent = `${comentarioObj.autor || 'Usuario'}: `;
+        item.appendChild(autorStrong);
+        item.appendChild(document.createTextNode(comentarioObj.texto || ''));
+        listaComentariosEl.appendChild(item);
+    }
+
+    comentariosLista.forEach(agregarComentarioVisual);
+
+    const avisoRestriccionEl = document.createElement('div');
+    avisoRestriccionEl.classList.add("rv-dynamic-4"); avisoRestriccionEl.style.display = "none";
+
+    const formComentario = document.createElement('div');
+    formComentario.classList.add("rv-dynamic-5");
+
+    const inputComentario = document.createElement('input');
+    inputComentario.type = 'text';
+    inputComentario.placeholder = 'Escribe un comentario...';
+    inputComentario.maxLength = 240;
+    inputComentario.classList.add("rv-dynamic-6");
+
+    const btnEnviarComentario = document.createElement('button');
+    btnEnviarComentario.type = 'button';
+    btnEnviarComentario.className = 'btn';
+    btnEnviarComentario.textContent = 'Comentar';
+
+    let temporizadorBloqueo = null;
+
+    function aplicarBloqueoVisual(bloqueadoHastaISO, mensajeBase) {
+        const finMs = new Date(bloqueadoHastaISO).getTime();
+        if (!finMs || isNaN(finMs)) return;
+
+        inputComentario.disabled = true;
+        btnEnviarComentario.disabled = true;
+        avisoRestriccionEl.style.display = 'block';
+
+        const actualizarCuenta = () => {
+            const restanteMs = finMs - Date.now();
+            if (restanteMs <= 0) {
+                clearInterval(temporizadorBloqueo);
+                temporizadorBloqueo = null;
+                inputComentario.disabled = false;
+                btnEnviarComentario.disabled = false;
+                avisoRestriccionEl.style.display = 'none';
+                avisoRestriccionEl.textContent = '';
+                return;
+            }
+            const min = Math.floor(restanteMs / 60000);
+            const seg = Math.floor((restanteMs % 60000) / 1000);
+            const reloj = `${String(min).padStart(2, '0')}:${String(seg).padStart(2, '0')}`;
+            avisoRestriccionEl.textContent = `⚠️ ${mensajeBase} (Tiempo restante: ${reloj})`;
+        };
+
+        if (temporizadorBloqueo) clearInterval(temporizadorBloqueo);
+        actualizarCuenta();
+        temporizadorBloqueo = setInterval(actualizarCuenta, 1000);
+    }
+
+    const bloqueoGuardado = sessionStorage.getItem('raiz_viva_bloqueo_comentario');
+    if (bloqueoGuardado && new Date(bloqueoGuardado).getTime() > Date.now()) {
+        aplicarBloqueoVisual(
+            bloqueoGuardado,
+            'Comentario ofensivo: puedes volver a comentar dentro de 10 minutos por lenguaje inapropiado.'
+        );
+    }
+
+    btnEnviarComentario.onclick = async () => {
+        const textoLimpio = inputComentario.value.trim();
+        if (!textoLimpio) return;
+
+        const usuarioActivo = obtenerUsuarioActual();
+        if (!usuarioActivo || !usuarioActivo.correo) {
+            origenTrasSesion = 'comentario';
+            inputComentarioPendiente = inputComentario;
+            const estadoLogin = document.getElementById('estado-login-usuario');
+            if (estadoLogin) {
+                estadoLogin.textContent = 'Inicia sesión o regístrate para publicar un comentario.';
+            }
+            abrirModalPorId('modal-login-usuario');
+            return;
+        }
+
+        const autorNombre = usuarioActivo.nombre || 'Usuario Raíz Viva';
+
+        if (!doc._id) {
+            agregarComentarioVisual({ autor: autorNombre, texto: textoLimpio });
+            totalComentarios += 1;
+            actualizarContadorComentarios();
+            inputComentario.value = '';
+            return;
+        }
+
+        btnEnviarComentario.disabled = true;
+        try {
+            const rutaComentario = obtenerRutaComentarioPorTipo(tipo, doc._id);
+            const res = await fetch(rutaComentario, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    texto: textoLimpio
+                })
+            });
+            const data = await res.json();
+
+            if (!res.ok) {
+                if (data.bloqueadoHasta) {
+                    sessionStorage.setItem('raiz_viva_bloqueo_comentario', data.bloqueadoHasta);
+                    aplicarBloqueoVisual(
+                        data.bloqueadoHasta,
+                        data.error || 'Comentario ofensivo: puedes volver a comentar dentro de 10 minutos por lenguaje inapropiado.'
+                    );
+                    inputComentario.value = '';
+                    return;
+                }
+                throw new Error(data.error || 'No se pudo guardar comentario');
+            }
+
+            agregarComentarioVisual(data.comentario || { autor: autorNombre, texto: textoLimpio });
+            totalComentarios += 1;
+            actualizarContadorComentarios();
+            inputComentario.value = '';
+            btnEnviarComentario.disabled = false;
+        } catch (err) {
+            avisoRestriccionEl.style.display = 'block';
+            avisoRestriccionEl.textContent = `❌ ${err.message}`;
+            btnEnviarComentario.disabled = false;
+        }
+    };
+
+    btnComentarios.onclick = () => {
+        const estaVisible = panelComentarios.style.display === 'block';
+        panelComentarios.style.display = estaVisible ? 'none' : 'block';
+        if (!estaVisible && !inputComentario.disabled) inputComentario.focus();
+    };
+
     actions.appendChild(btnLeer);
     actions.appendChild(btnVivian);
+    actions.appendChild(btnComentarios);
+
+    formComentario.appendChild(inputComentario);
+    formComentario.appendChild(btnEnviarComentario);
+    panelComentarios.appendChild(listaComentariosEl);
+    panelComentarios.appendChild(avisoRestriccionEl);
+    panelComentarios.appendChild(formComentario);
 
     body.appendChild(metaEl);
     body.appendChild(h4);
     body.appendChild(resumenEl);
     body.appendChild(fullTextWrap);
     body.appendChild(actions);
+    body.appendChild(panelComentarios);
 
     cardContent.appendChild(img);
     cardContent.appendChild(body);
@@ -1076,7 +1269,8 @@ async function guardarContenidoEnBD(event) {
             horario_texto: campoB2Val,
             es_gratuito: gratuitoSelect,
             imagen: imagenBase64Actual,
-            ubicacion_maps: {}
+            ubicacion_maps: {},
+            comentarios: []
         };
     } else if (tipo === 'producto') {
         endpoint = '/api/productos';
@@ -1087,7 +1281,8 @@ async function guardarContenidoEnBD(event) {
             descripcion: textoVal,
             precio: Number(campoAVal) || 0,
             disponible: dispBool,
-            imagen: imagenBase64Actual
+            imagen: imagenBase64Actual,
+            comentarios: []
         };
     } else {
         endpoint = '/api/publicaciones';
@@ -1160,10 +1355,55 @@ async function cargarElementosDesdeBD() {
     }
 }
 
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
     localStorage.removeItem('raiz_viva_usuario_registrado');
     sessionStorage.removeItem(CLAVE_SESION_ACTUAL);
+    try {
+        const res = await fetch('/api/sesion');
+        if (res.ok) { const data = await res.json(); if (data.usuario?.id) guardarSesionActiva(data.usuario); }
+    } catch { /* Sin sesión verificada. */ }
     actualizarBotonRegistroUI();
     ajustarCamposPorTipo();
     cargarElementosDesdeBD();
 });
+// Eventos estáticos migrados desde HTML.
+document.querySelectorAll('[data-rv-click="rv-1"]').forEach(el => el.addEventListener("click", function(event) { toggleChat(); }));
+document.querySelectorAll('[data-rv-click="rv-2"]').forEach(el => el.addEventListener("click", function(event) { enviarAVivian(); }));
+document.querySelectorAll('[data-rv-click="rv-3"]').forEach(el => el.addEventListener("click", function(event) { toggleTraductor(); }));
+document.querySelectorAll('[data-rv-click="rv-4"]').forEach(el => el.addEventListener("click", function(event) { traducirLengua(); }));
+document.querySelectorAll('[data-rv-click="rv-5"]').forEach(el => el.addEventListener("click", function(event) { togglePlaylist(); }));
+document.querySelectorAll('[data-rv-click="rv-6"]').forEach(el => el.addEventListener("click", function(event) { toggleMinimizarPod(); }));
+document.querySelectorAll('[data-rv-click="rv-7"]').forEach(el => el.addEventListener("click", function(event) { toggleAleatorio(); }));
+document.querySelectorAll('[data-rv-click="rv-8"]').forEach(el => el.addEventListener("click", function(event) { controlarReproductor('prev'); }));
+document.querySelectorAll('[data-rv-click="rv-9"]').forEach(el => el.addEventListener("click", function(event) { controlarReproductor('play'); }));
+document.querySelectorAll('[data-rv-click="rv-10"]').forEach(el => el.addEventListener("click", function(event) { controlarReproductor('next'); }));
+document.querySelectorAll('[data-rv-click="rv-11"]').forEach(el => el.addEventListener("click", function(event) { controlarReproductor('stop'); }));
+document.querySelectorAll('[data-rv-click="rv-12"]').forEach(el => el.addEventListener("click", function(event) { cerrarModalFondo(event); }));
+document.querySelectorAll('[data-rv-click="rv-13"]').forEach(el => el.addEventListener("click", function(event) { cerrarModal(); }));
+document.querySelectorAll('[data-rv-click="rv-14"]').forEach(el => el.addEventListener("click", function(event) { abrirModalRegistroManual(event); }));
+document.querySelectorAll('[data-rv-click="rv-15"]').forEach(el => { el.onclick = function(event) { abrirModalLoginManual(event); }; });
+document.querySelectorAll('[data-rv-click="rv-16"]').forEach(el => el.addEventListener("click", function(event) { abrirModalTipoRequerido(event, 'evento'); }));
+document.querySelectorAll('[data-rv-click="rv-17"]').forEach(el => el.addEventListener("click", function(event) { abrirModalTipoRequerido(event, 'producto'); }));
+document.querySelectorAll('[data-rv-click="rv-18"]').forEach(el => el.addEventListener("click", function(event) { abrirModalTipoRequerido(event, 'publicacion'); }));
+document.querySelectorAll('[data-rv-click="rv-19"]').forEach(el => el.addEventListener("click", function(event) { filtrarNoticias('todas', this); }));
+document.querySelectorAll('[data-rv-click="rv-20"]').forEach(el => el.addEventListener("click", function(event) { filtrarNoticias('hallazgo', this); }));
+document.querySelectorAll('[data-rv-click="rv-21"]').forEach(el => el.addEventListener("click", function(event) { filtrarNoticias('lengua', this); }));
+document.querySelectorAll('[data-rv-click="rv-22"]').forEach(el => el.addEventListener("click", function(event) { filtrarNoticias('tradicion', this); }));
+document.querySelectorAll('[data-rv-click="rv-23"]').forEach(el => el.addEventListener("click", function(event) { alternarNoticia(this); }));
+document.querySelectorAll('[data-rv-click="rv-24"]').forEach(el => el.addEventListener("click", function(event) { consultarNotaAVivian('Pinturas rupestres encontradas en Santiago Tianguistenco'); }));
+document.querySelectorAll('[data-rv-click="rv-25"]').forEach(el => el.addEventListener("click", function(event) { consultarNotaAVivian('Talleres comunitarios de transmisión oral en lenguas originarias'); }));
+document.querySelectorAll('[data-rv-click="rv-26"]').forEach(el => el.addEventListener("click", function(event) { consultarNotaAVivian('Resguardo de semillas nativas y saberes de la milpa en el Estado de México'); }));
+document.querySelectorAll('[data-rv-click="rv-27"]').forEach(el => el.addEventListener("click", function(event) { cerrarModalFondoGenerico(event, 'modal-registro-usuario'); }));
+document.querySelectorAll('[data-rv-click="rv-28"]').forEach(el => el.addEventListener("click", function(event) { cerrarModalPorId('modal-registro-usuario'); }));
+document.querySelectorAll('[data-rv-submit="rv-29"]').forEach(el => el.addEventListener("submit", function(event) { registrarUsuario(event); }));
+document.querySelectorAll('[data-rv-click="rv-30"]').forEach(el => el.addEventListener("click", function(event) { cerrarModalFondoGenerico(event, 'modal-login-usuario'); }));
+document.querySelectorAll('[data-rv-click="rv-31"]').forEach(el => el.addEventListener("click", function(event) { cerrarModalPorId('modal-login-usuario'); }));
+document.querySelectorAll('[data-rv-submit="rv-32"]').forEach(el => el.addEventListener("submit", function(event) { iniciarSesionUsuario(event); }));
+document.querySelectorAll('[data-rv-click="rv-33"]').forEach(el => el.addEventListener("click", function(event) { cerrarModalFondoGenerico(event, 'modal-crear-contenido'); }));
+document.querySelectorAll('[data-rv-click="rv-34"]').forEach(el => el.addEventListener("click", function(event) { cerrarModalPorId('modal-crear-contenido'); }));
+document.querySelectorAll('[data-rv-submit="rv-35"]').forEach(el => el.addEventListener("submit", function(event) { guardarContenidoEnBD(event); }));
+document.querySelectorAll('[data-rv-change="rv-36"]').forEach(el => el.addEventListener("change", function(event) { ajustarCamposPorTipo(); }));
+document.querySelectorAll('[data-rv-change="rv-37"]').forEach(el => el.addEventListener("change", function(event) { previsualizarImagen(event); }));
+document.querySelectorAll('[data-rv-style="s2"]').forEach(el => { el.style.display = "none"; el.removeAttribute("data-rv-style"); });
+document.querySelectorAll('[data-rv-style="s4"]').forEach(el => { el.style.display = "none"; el.removeAttribute("data-rv-style"); });
+document.querySelectorAll('[data-rv-style="s5"]').forEach(el => { el.style.display = "none"; el.removeAttribute("data-rv-style"); });
