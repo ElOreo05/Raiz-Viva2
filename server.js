@@ -272,10 +272,10 @@ async function agregarComentarioAModelo(Modelo, req, res) {
     }
 
     if (evaluacionIA?.version !== 2 ||
-        !['permitir', 'revisar'].includes(evaluacionIA.decision) ||
-        evaluacionIA.aprobado !== (evaluacionIA.decision === 'permitir') ||
-        !Number.isFinite(evaluacionIA.probabilidad_ofensivo) ||
-        evaluacionIA.probabilidad_ofensivo < 0 || evaluacionIA.probabilidad_ofensivo > 100) {
+      !['permitir', 'revisar'].includes(evaluacionIA.decision) ||
+      evaluacionIA.aprobado !== (evaluacionIA.decision === 'permitir') ||
+      !Number.isFinite(evaluacionIA.probabilidad_ofensivo) ||
+      evaluacionIA.probabilidad_ofensivo < 0 || evaluacionIA.probabilidad_ofensivo > 100) {
       return res.status(503).json({ error: 'Respuesta de moderación inválida.' });
     }
     if (evaluacionIA.decision === 'revisar') {
@@ -631,7 +631,35 @@ const OLLAMA_TIMEOUT_MS = Number(
   config.OLLAMA_TIMEOUT_MS || 120000
 );
 
-const vivianDisponible = Boolean(CF_ACCESS_CLIENT_ID && CF_ACCESS_CLIENT_SECRET && OLLAMA_API_URL === 'https://ollama.amkiwi.com/api/generate');
+const vivianLocal =
+  OLLAMA_API_URL ===
+  'http://127.0.0.1:11434/api/generate';
+
+const vivianRemota =
+  OLLAMA_API_URL ===
+  'https://ollama.amkiwi.com/api/generate';
+
+const vivianDisponible =
+  vivianLocal ||
+  (
+    vivianRemota &&
+    Boolean(
+      CF_ACCESS_CLIENT_ID &&
+      CF_ACCESS_CLIENT_SECRET
+    )
+  );
+
+const vivianHeaders = {
+  'Content-Type': 'application/json'
+};
+
+if (vivianRemota && vivianDisponible) {
+  vivianHeaders['CF-Access-Client-Id'] =
+    CF_ACCESS_CLIENT_ID;
+
+  vivianHeaders['CF-Access-Client-Secret'] =
+    CF_ACCESS_CLIENT_SECRET;
+}
 
 // Endpoint de Vivian
 app.post('/api/vivian', rateLimit({ windowMs: 60000, limit: 4 }), async (req, res) => {
@@ -641,11 +669,7 @@ app.post('/api/vivian', rateLimit({ windowMs: 60000, limit: 4 }), async (req, re
     const response = await fetch(OLLAMA_API_URL, {
       method: 'POST',
 
-      headers: {
-        'Content-Type': 'application/json',
-        'CF-Access-Client-Id': CF_ACCESS_CLIENT_ID,
-        'CF-Access-Client-Secret': CF_ACCESS_CLIENT_SECRET
-      },
+      headers: vivianHeaders,
 
       body: JSON.stringify({
         model: 'Vivian',
