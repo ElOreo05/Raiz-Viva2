@@ -18,12 +18,12 @@ const {
 const router = express.Router();
 
 const limitarRegistro = rateLimit({
-    windowMs: 15 * 60 * 1000,
-    limit: 10,
+    windowMs: 5 * 60 * 1000,
+    limit: 20,
     standardHeaders: 'draft-7',
     legacyHeaders: false,
     message: {
-        error: 'Demasiados intentos de registro.'
+        error: 'Demasiados intentos de registro. Espera unos minutos.'
     }
 });
 
